@@ -3,7 +3,13 @@ const mascot = document.querySelector('.cat-mascot');
 if (mascot) {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const moods = ['ready', 'happy', 'counting', 'thinking', 'saved', 'overspent', 'sleepy'];
-    const behaviorModes = ['resting', 'noticing', 'playing', 'hiding'];
+    const behaviorModes = ['sit', 'walk', 'look-around', 'lie-down', 'stretch', 'sleep'];
+    const behaviorAliases = {
+        resting: 'sit',
+        noticing: 'look-around',
+        playing: 'walk',
+        hiding: 'lie-down',
+    };
     const cards = document.querySelectorAll('[data-cat-card]');
     const targets = document.querySelectorAll('[data-cat-target]');
     let activeTarget = null;
@@ -77,15 +83,15 @@ if (mascot) {
         const homeTop = characterBounds.top - state.behaviorPosition.y;
         const copyBounds = state.copy?.getBoundingClientRect();
         const speechBounds = state.speech?.getBoundingClientRect();
-        const maxLeft = bannerBounds.right - characterWidth - 2;
+        const maxLeft = bannerBounds.right - characterWidth - 8;
         const minimumClearance = Math.max(
-            bannerBounds.left + 4,
+            bannerBounds.left + 8,
             copyBounds ? copyBounds.right + 8 : bannerBounds.left + bannerBounds.width * 0.48,
             speechBounds ? speechBounds.right + 8 : bannerBounds.left + bannerBounds.width * 0.48
         );
         const minLeft = Math.min(maxLeft, minimumClearance);
-        const maxTop = bannerBounds.bottom - characterHeight - 2;
-        const minTop = Math.min(maxTop, bannerBounds.top + 2);
+        const maxTop = bannerBounds.bottom - characterHeight - 8;
+        const minTop = Math.min(maxTop, bannerBounds.top + 8);
 
         state.characterHome = { left: homeLeft, top: homeTop };
         state.characterSize = { width: characterWidth, height: characterHeight };
@@ -109,23 +115,16 @@ if (mascot) {
             minY: minTop - homeTop,
             maxY: maxTop - homeTop,
         };
-        if (state.behaviorState === 'hiding') {
-            state.hideOffset = state.hideEdge === 'right'
-                ? { x: state.behaviorLimits.maxX + characterWidth * 0.52, y: 0 }
-                : { x: 0, y: state.behaviorLimits.maxY + characterHeight * 0.52 };
-            state.behaviorPosition = { ...state.hideOffset };
-        } else {
-            state.behaviorPosition.x = clamp(
-                state.behaviorPosition.x,
-                state.behaviorLimits.minX,
-                state.behaviorLimits.maxX
-            );
-            state.behaviorPosition.y = clamp(
-                state.behaviorPosition.y,
-                state.behaviorLimits.minY,
-                state.behaviorLimits.maxY
-            );
-        }
+        state.behaviorPosition.x = clamp(
+            state.behaviorPosition.x,
+            state.behaviorLimits.minX,
+            state.behaviorLimits.maxX
+        );
+        state.behaviorPosition.y = clamp(
+            state.behaviorPosition.y,
+            state.behaviorLimits.minY,
+            state.behaviorLimits.maxY
+        );
         state.character.style.setProperty('--cat-behavior-x', `${state.behaviorPosition.x.toFixed(2)}px`);
         state.character.style.setProperty('--cat-behavior-y', `${state.behaviorPosition.y.toFixed(2)}px`);
         state.bounds = {
@@ -136,187 +135,177 @@ if (mascot) {
         };
     }
 
-    function initializeBannerBehavior(state) {
-        const now = performance.now();
-        state.behaviorState = 'resting';
-        state.mascot.classList.add('cat-behavior--resting');
-        state.behaviorSince = now;
-        state.behaviorUntil = now + randomBetween(4000, 9000);
-        state.minimumRestUntil = now + 3000;
-        state.selfPlayAt = now + randomBetween(8000, 20000);
+    function chooseBannerTarget(state) {
+        const limits = state.behaviorLimits;
+        if (!limits) {
+            return { x: 0, y: 0 };
+        }
+
+        return {
+            x: randomBetween(limits.minX, limits.maxX),
+            y: randomBetween(limits.minY, limits.maxY),
+        };
     }
 
-    function setBehaviorState(state, behavior, now = performance.now(), selfPlay = false) {
+    function initializeBannerBehavior(state) {
+        const now = performance.now();
+        state.behaviorState = 'sit';
+        state.behaviorSince = now;
+        state.lastActivityAt = now;
+        state.sleepAt = now + randomBetween(15000, 20000);
+        state.nextBlinkAt = now + randomBetween(3000, 6000);
+        state.nextBreathAt = now + randomBetween(800, 1700);
+        state.nextMicroActionAt = now + randomBetween(1800, 4200);
+        state.lastBehaviorFrameAt = now;
+        state.blinkingUntil = 0;
+        state.breathingUntil = 0;
+        state.petActionUntil = 0;
+        state.petLookX = 0;
+        state.petLookY = 0;
+        state.behaviorVelocity = { x: 0, y: 0 };
+        setBehaviorState(state, 'sit', now);
+    }
+
+    function setBehaviorState(state, behavior, now = performance.now()) {
+        const requestedBehavior = behavior.toLowerCase().replace(/_/g, '-');
+        behavior = behaviorAliases[requestedBehavior] || requestedBehavior;
         if (!behaviorModes.includes(behavior)) {
             throw new RangeError(`Unknown cat behavior: ${behavior}`);
         }
 
-        if (reducedMotion.matches && (behavior === 'playing' || behavior === 'hiding')) {
-            behavior = 'resting';
+        if (
+            reducedMotion.matches
+            && ['walk', 'look-around', 'stretch'].includes(behavior)
+        ) {
+            behavior = 'sit';
         }
 
         state.behaviorState = behavior;
         state.behaviorSince = now;
-        state.behaviorSelfPlay = selfPlay;
         state.mascot.classList.remove(
-            'cat-behavior--resting',
-            'cat-behavior--noticing',
-            'cat-behavior--playing',
-            'cat-behavior--hiding'
+            ...behaviorModes.map((mode) => `cat-behavior--${mode}`)
         );
         state.mascot.classList.add(`cat-behavior--${behavior}`);
+        state.mascot.dataset.catPose = {
+            sit: 'sit',
+            walk: 'walk',
+            'look-around': 'look-around',
+            'lie-down': 'lie-down',
+            stretch: 'stretch',
+            sleep: 'sleep',
+        }[behavior];
 
-        if (behavior === 'resting') {
-            state.behaviorTarget = { x: 0, y: 0 };
-            state.behaviorUntil = now + randomBetween(4000, 9000);
-            state.minimumRestUntil = now + 3000;
-            state.selfPlayAt = now + randomBetween(8000, 20000);
-            state.behaviorSelfPlay = false;
-            state.pounceCount = 0;
-            window.clearTimeout(state.scratchTimer);
-            state.scratchTimer = null;
-            state.mascot.classList.remove(
-                'cat-mascot--swatting-left',
-                'cat-mascot--swatting-right',
-                'cat-mascot--banner-swat',
-                'cat-mascot--banner-pouncing'
-            );
+        if (behavior === 'sit') {
+            state.behaviorUntil = now + randomBetween(4000, 10000);
+            state.walkTarget = null;
+            state.walkSpeed = 0;
+            state.petLookX = 0;
+            state.petLookY = 0;
             setCatMood('ready', state.mascot);
-        } else if (behavior === 'noticing') {
-            state.behaviorUntil = now + randomBetween(400, 800);
-            if (!selfPlay) {
-                state.behaviorTarget = { ...state.behaviorPosition };
-            }
+        } else if (behavior === 'walk') {
+            state.behaviorUntil = now + randomBetween(4000, 8000);
+            state.walkTarget = chooseBannerTarget(state);
+            state.walkSpeed = randomBetween(34, 72);
+            state.walkDuration = state.walkSpeed > 54 ? 420 : 680;
+            state.nextMindChangeAt = now + randomBetween(1400, 3600);
+            state.petLookX = 0;
+            state.petLookY = 0;
+            state.mascot.style.setProperty('--cat-walk-duration', `${state.walkDuration}ms`);
             setCatMood('ready', state.mascot);
-        } else if (behavior === 'playing') {
-            state.behaviorUntil = now + randomBetween(3000, 7000);
-            state.pounceCount = 0;
-            state.pounceLimit = Math.random() < 0.35 ? 3 : 2;
-            state.pounceCooldownUntil = now + randomBetween(350, 700);
-            state.nextPounceAt = state.pounceCooldownUntil;
-            state.behaviorSelfPlay = selfPlay;
-            setCatMood('happy', state.mascot);
+        } else if (behavior === 'look-around') {
+            state.behaviorUntil = now + randomBetween(1500, 3200);
+            state.nextLookAt = now;
+            state.walkTarget = null;
+            setCatMood('ready', state.mascot);
+        } else if (behavior === 'lie-down') {
+            state.behaviorUntil = now + randomBetween(4500, 10000);
+            state.walkTarget = null;
+            state.petLookX = 0;
+            state.petLookY = 0;
+            setCatMood('ready', state.mascot);
+        } else if (behavior === 'stretch') {
+            state.behaviorUntil = now + randomBetween(1400, 2300);
+            state.walkTarget = null;
+            state.petLookX = 0;
+            state.petLookY = 0;
+            setCatMood('ready', state.mascot);
         } else {
-            state.behaviorUntil = now + randomBetween(2000, 5000);
-            state.hideEdge = Math.random() < 0.6 ? 'right' : 'bottom';
-            const limits = state.behaviorLimits;
-            const size = state.characterSize;
-            state.hideOffset = state.hideEdge === 'right'
-                ? { x: (limits?.maxX || 0) + (size?.width || 0) * 0.52, y: 0 }
-                : { x: 0, y: (limits?.maxY || 0) + (size?.height || 0) * 0.52 };
-            state.behaviorTarget = { ...state.hideOffset };
-            state.pendingPopOut = false;
-            setCatMood('ready', state.mascot);
+            state.behaviorUntil = now + randomBetween(7000, 14000);
+            state.walkTarget = null;
+            state.petLookX = 0;
+            state.petLookY = 0;
+            setCatMood('sleepy', state.mascot);
         }
     }
 
-    function getBannerOffsetForPoint(state, point) {
-        if (!state.characterHome || !state.characterSize || !state.behaviorLimits) {
-            return { x: 0, y: 0 };
+    function updatePetDetails(state, now) {
+        if (state.behaviorState !== 'sleep' && now >= state.nextBlinkAt) {
+            state.mascot.classList.add('cat-mascot--blink');
+            state.blinkingUntil = now + 130;
+            state.nextBlinkAt = now + randomBetween(
+                reducedMotion.matches ? 5000 : 3000,
+                reducedMotion.matches ? 8000 : 6000
+            );
+        }
+        if (state.blinkingUntil && now >= state.blinkingUntil) {
+            state.blinkingUntil = 0;
+            state.mascot.classList.remove('cat-mascot--blink');
         }
 
-        const desiredX = point.x - state.characterHome.left - state.characterSize.width / 2;
-        const desiredY = point.y - state.characterHome.top - state.characterSize.height / 2;
-        return {
-            x: clamp(desiredX, state.behaviorLimits.minX, state.behaviorLimits.maxX),
-            y: clamp(desiredY, state.behaviorLimits.minY, state.behaviorLimits.maxY),
-        };
-    }
-
-    function getBannerDistance(state, point) {
-        if (!state.characterHome || !state.characterSize) {
-            return Infinity;
-        }
-
-        const centerX = state.characterHome.left + state.behaviorPosition.x + state.characterSize.width / 2;
-        const centerY = state.characterHome.top + state.behaviorPosition.y + state.characterSize.height / 2;
-        return Math.hypot(point.x - centerX, point.y - centerY);
-    }
-
-    function updateBannerPointer(state, point) {
-        if (!state.banner) {
+        if (reducedMotion.matches) {
             return;
         }
 
-        const now = performance.now();
-        if (!point) {
-            state.behaviorPointerActive = false;
-            if (state.behaviorState === 'playing' && !state.behaviorSelfPlay) {
-                state.behaviorUntil = Math.min(state.behaviorUntil, now + 800);
+        if (state.breathingUntil && now >= state.breathingUntil) {
+            state.breathingUntil = 0;
+            state.mascot.classList.remove('cat-pet--breathing');
+        }
+        if (now >= state.nextBreathAt) {
+            const sleeping = state.behaviorState === 'sleep';
+            const breathDuration = sleeping ? randomBetween(1400, 2200) : randomBetween(650, 1050);
+            state.mascot.style.setProperty('--cat-breath-duration', `${breathDuration}ms`);
+            state.mascot.classList.add('cat-pet--breathing');
+            state.breathingUntil = now + breathDuration;
+            state.nextBreathAt = now + randomBetween(sleeping ? 4000 : 2100, sleeping ? 7000 : 4400);
+        }
+
+        if (state.petActionClass && now >= state.petActionUntil) {
+            state.mascot.classList.remove(state.petActionClass);
+            state.petActionClass = null;
+        }
+        if (now >= state.nextMicroActionAt && !state.petActionClass) {
+            const actions = state.behaviorState === 'sit'
+                ? ['ear', 'tail', 'whisker', 'glance', 'yawn']
+                : ['ear', 'tail', 'whisker', 'glance'];
+            const action = actions[Math.floor(Math.random() * actions.length)];
+            const actionClasses = {
+                ear: 'cat-mascot--pet-ear-twitch',
+                tail: 'cat-mascot--pet-tail-flick',
+                whisker: 'cat-mascot--pet-whisker-twitch',
+                glance: 'cat-mascot--pet-glance',
+                yawn: 'cat-mascot--yawn',
+            };
+            state.petActionClass = actionClasses[action];
+            state.petActionUntil = now + (action === 'yawn' ? 900 : 650);
+            if (action === 'tail') {
+                state.mascot.style.setProperty('--cat-tail-flick-duration', `${randomBetween(700, 1250)}ms`);
             }
-            return;
-        }
-        if (!state.isVisible) {
-            return;
-        }
-
-        const withinBanner = state.bannerBounds
-            && point.x >= state.bannerBounds.left
-            && point.x <= state.bannerBounds.right
-            && point.y >= state.bannerBounds.top
-            && point.y <= state.bannerBounds.bottom;
-        const distance = getBannerDistance(state, point);
-        state.behaviorPointer = { x: point.x, y: point.y, type: point.type };
-        state.behaviorPointerActive = withinBanner || distance <= 160;
-        if (!state.behaviorPointerActive) {
-            return;
+            state.mascot.classList.add(state.petActionClass);
+            if (action === 'glance') {
+                state.petLookX = randomBetween(-0.55, 0.55);
+                state.petLookY = randomBetween(-0.3, 0.3);
+            }
+            state.nextMicroActionAt = now + randomBetween(3200, 6500);
         }
 
-        state.behaviorSelfPlay = false;
-        state.behaviorTarget = getBannerOffsetForPoint(state, point);
-
-        if (state.mood === 'sleepy') {
-            setCatMood('ready', state.mascot);
+        if (state.behaviorState === 'look-around' && now >= state.nextLookAt) {
+            state.petLookX = randomBetween(-0.85, 0.85);
+            state.petLookY = randomBetween(-0.45, 0.4);
+            state.nextLookAt = now + randomBetween(550, 1050);
+        } else if (state.petActionClass !== 'cat-mascot--pet-glance') {
+            state.petLookX = lerp(state.petLookX, 0, 0.035);
+            state.petLookY = lerp(state.petLookY, 0, 0.035);
         }
-
-        if (
-            distance <= 160
-            && state.behaviorState === 'resting'
-            && now >= Math.max(state.minimumRestUntil, state.behaviorUntil)
-        ) {
-            setBehaviorState(state, 'noticing', now);
-        } else if (distance <= 160 && state.behaviorState === 'hiding') {
-            state.pendingPopOut = true;
-        }
-    }
-
-    function triggerBannerPounce(state, now) {
-        if (
-            state.pounceCount >= state.pounceLimit
-            || now < state.pounceCooldownUntil
-            || reducedMotion.matches
-        ) {
-            return;
-        }
-
-        const characterCenter = state.characterHome.left
-            + state.behaviorPosition.x
-            + state.characterSize.width / 2;
-        const targetX = state.behaviorPointerActive && state.behaviorPointer
-            ? state.behaviorPointer.x
-            : characterCenter + randomBetween(-35, 35);
-        const pawSide = targetX < characterCenter ? 'left' : 'right';
-        const verticalDirection = state.behaviorPointer
-            ? clamp((state.behaviorPointer.y - state.bounds.top - state.bounds.height / 2) / Math.max(1, state.bounds.height / 2), -1, 1)
-            : randomBetween(-0.3, 0.3);
-        const angle = clamp((pawSide === 'left' ? -28 : 28) + verticalDirection * 12, -38, 38);
-
-        state.mascot.style.setProperty('--cat-swat-angle', `${angle}deg`);
-        state.mascot.classList.add('cat-mascot--banner-swat', 'cat-mascot--banner-pouncing');
-        state.mascot.classList.remove('cat-mascot--swatting-left', 'cat-mascot--swatting-right');
-        window.requestAnimationFrame(() => {
-            state.mascot.classList.add(`cat-mascot--swatting-${pawSide}`);
-        });
-        window.clearTimeout(state.scratchTimer);
-        state.scratchTimer = window.setTimeout(() => {
-            state.mascot.classList.remove(`cat-mascot--swatting-${pawSide}`);
-            state.mascot.classList.remove('cat-mascot--banner-swat', 'cat-mascot--banner-pouncing');
-            state.scratchTimer = null;
-        }, 1050);
-
-        state.pounceCount += 1;
-        state.pounceCooldownUntil = now + 1200;
-        state.nextPounceAt = now + randomBetween(1200, 1600);
     }
 
     function updateBannerBehavior(state, now) {
@@ -324,82 +313,83 @@ if (mascot) {
             return;
         }
 
+        const delta = clamp(now - state.lastBehaviorFrameAt, 0, 50);
+        state.lastBehaviorFrameAt = now;
         if (reducedMotion.matches) {
-            state.behaviorPosition = { x: 0, y: 0 };
-            state.character.style.setProperty('--cat-behavior-x', '0px');
-            state.character.style.setProperty('--cat-behavior-y', '0px');
+            if (!['sit', 'lie-down', 'sleep'].includes(state.behaviorState)) {
+                setBehaviorState(state, 'sit', now);
+            }
+            updatePetDetails(state, now);
             return;
         }
 
-        const isNear = state.behaviorPointerActive
-            && state.behaviorPointer
-            && getBannerDistance(state, state.behaviorPointer) <= 160;
-
-        if (state.behaviorState === 'resting') {
-            if (
-                isNear
-                && now >= Math.max(state.minimumRestUntil, state.behaviorUntil)
-                && !reducedMotion.matches
-            ) {
-                setBehaviorState(state, 'noticing', now);
-            } else if (now >= state.selfPlayAt && !reducedMotion.matches) {
-                state.behaviorPointer = {
-                    x: randomBetween(state.bannerBounds.left + state.bannerBounds.width * 0.55, state.bannerBounds.right - 8),
-                    y: randomBetween(state.bannerBounds.top + 8, state.bannerBounds.bottom - 8),
-                    type: 'self',
-                };
-                state.behaviorPointerActive = false;
-                state.behaviorTarget = getBannerOffsetForPoint(state, state.behaviorPointer);
-                setBehaviorState(state, 'noticing', now, true);
+        if (state.behaviorState === 'sit' && now >= state.behaviorUntil) {
+            const choice = Math.random();
+            setBehaviorState(
+                state,
+                choice < 0.25 ? 'walk'
+                    : choice < 0.46 ? 'look-around'
+                        : choice < 0.65 ? 'stretch'
+                            : 'lie-down',
+                now
+            );
+        } else if (state.behaviorState === 'walk') {
+            if (now >= state.nextMindChangeAt) {
+                if (Math.random() < 0.3) {
+                    state.walkTarget = chooseBannerTarget(state);
+                }
+                state.nextMindChangeAt = now + randomBetween(1400, 3600);
             }
-        } else if (state.behaviorState === 'noticing' && now >= state.behaviorUntil) {
-            if (state.behaviorSelfPlay || isNear || state.behaviorPointerActive) {
-                setBehaviorState(state, 'playing', now, state.behaviorSelfPlay);
-            } else {
-                setBehaviorState(state, 'resting', now);
-            }
-        } else if (state.behaviorState === 'playing') {
-            if (state.behaviorPointerActive && state.behaviorPointer) {
-                state.behaviorTarget = getBannerOffsetForPoint(state, state.behaviorPointer);
-            } else if (state.behaviorSelfPlay && now >= state.nextSelfTargetAt) {
-                state.behaviorPointer = {
-                    x: randomBetween(state.bannerBounds.left + state.bannerBounds.width * 0.55, state.bannerBounds.right - 8),
-                    y: randomBetween(state.bannerBounds.top + 8, state.bannerBounds.bottom - 8),
-                    type: 'self',
-                };
-                state.behaviorTarget = getBannerOffsetForPoint(state, state.behaviorPointer);
-                state.nextSelfTargetAt = now + randomBetween(700, 1500);
-            }
-
-            if (state.pounceCount < state.pounceLimit && now >= state.nextPounceAt) {
-                triggerBannerPounce(state, now);
-            }
-
             if (now >= state.behaviorUntil) {
-                setBehaviorState(state, Math.random() < 0.38 ? 'hiding' : 'resting', now);
+                setBehaviorState(state, 'look-around', now);
             }
-        } else if (state.behaviorState === 'hiding') {
-            if (state.pendingPopOut && isNear && now - state.behaviorSince > 500) {
-                state.pendingPopOut = false;
-                state.behaviorTarget = getBannerOffsetForPoint(state, state.behaviorPointer);
-                setBehaviorState(state, 'playing', now);
-                triggerBannerPounce(state, now + 1300);
+        } else if (state.behaviorState === 'look-around' && now >= state.behaviorUntil) {
+            setBehaviorState(state, Math.random() < 0.52 ? 'sit' : 'lie-down', now);
+        } else if (state.behaviorState === 'stretch' && now >= state.behaviorUntil) {
+            setBehaviorState(state, Math.random() < 0.38 ? 'walk' : 'sit', now);
+        } else if (state.behaviorState === 'lie-down') {
+            if (now >= state.sleepAt) {
+                setBehaviorState(state, 'sleep', now);
             } else if (now >= state.behaviorUntil) {
-                setBehaviorState(state, 'resting', now);
+                setBehaviorState(state, Math.random() < 0.18 ? 'walk' : 'sit', now);
+            }
+        } else if (state.behaviorState === 'sleep' && now >= state.behaviorUntil) {
+            setBehaviorState(state, 'stretch', now);
+        }
+
+        const isWalking = state.behaviorState === 'walk' && state.walkTarget;
+        let targetVelocity = { x: 0, y: 0 };
+        if (isWalking) {
+            const dx = state.walkTarget.x - state.behaviorPosition.x;
+            const dy = state.walkTarget.y - state.behaviorPosition.y;
+            const distance = Math.hypot(dx, dy);
+            if (distance < 3) {
+                state.walkTarget = chooseBannerTarget(state);
+            } else {
+                targetVelocity = {
+                    x: (dx / distance) * state.walkSpeed,
+                    y: (dy / distance) * state.walkSpeed,
+                };
+                if (Math.abs(dx) > 1) {
+                    state.mascot.dataset.catWalkDirection = dx < 0 ? 'left' : 'right';
+                }
             }
         }
 
-        const isHiding = state.behaviorState === 'hiding';
+        const acceleration = Math.min(1, delta / 420);
+        state.behaviorVelocity.x = lerp(state.behaviorVelocity.x, targetVelocity.x, acceleration);
+        state.behaviorVelocity.y = lerp(state.behaviorVelocity.y, targetVelocity.y, acceleration);
         const limits = state.behaviorLimits;
-        const target = isHiding
-            ? state.hideOffset
-            : {
-                x: clamp(state.behaviorTarget.x, limits.minX, limits.maxX),
-                y: clamp(state.behaviorTarget.y, limits.minY, limits.maxY),
-            };
-        const follow = state.behaviorState === 'playing' ? 0.1 : 0.14;
-        state.behaviorPosition.x = lerp(state.behaviorPosition.x, target.x, follow);
-        state.behaviorPosition.y = lerp(state.behaviorPosition.y, target.y, follow);
+        state.behaviorPosition.x = clamp(
+            state.behaviorPosition.x + state.behaviorVelocity.x * delta / 1000,
+            limits.minX,
+            limits.maxX
+        );
+        state.behaviorPosition.y = clamp(
+            state.behaviorPosition.y + state.behaviorVelocity.y * delta / 1000,
+            limits.minY,
+            limits.maxY
+        );
         state.character.style.setProperty('--cat-behavior-x', `${state.behaviorPosition.x.toFixed(2)}px`);
         state.character.style.setProperty('--cat-behavior-y', `${state.behaviorPosition.y.toFixed(2)}px`);
         state.bounds = {
@@ -408,6 +398,7 @@ if (mascot) {
             width: state.characterSize.width,
             height: state.characterSize.height,
         };
+        updatePetDetails(state, now);
     }
 
     function ensureTrackingFrame() {
@@ -483,24 +474,28 @@ if (mascot) {
             mood: targetMascot.dataset.catMood || targetMascot.dataset.catInitialMood || 'ready',
             variant: targetMascot.dataset.catVariant || 'hero',
             behaviorMode: targetMascot.dataset.catBehavior || '',
-            behaviorState: 'resting',
+            behaviorState: 'sit',
             behaviorSince: 0,
             behaviorUntil: 0,
-            minimumRestUntil: 0,
-            selfPlayAt: 0,
             behaviorPosition: { x: 0, y: 0 },
-            behaviorTarget: { x: 0, y: 0 },
-            behaviorPointer: null,
-            behaviorPointerActive: false,
-            behaviorSelfPlay: false,
-            nextSelfTargetAt: 0,
-            pounceCount: 0,
-            pounceLimit: 0,
-            pounceCooldownUntil: 0,
-            nextPounceAt: 0,
-            pendingPopOut: false,
-            hideOffset: { x: 0, y: 0 },
-            hideEdge: 'bottom',
+            behaviorVelocity: { x: 0, y: 0 },
+            walkTarget: null,
+            walkSpeed: 0,
+            walkDuration: 0,
+            nextMindChangeAt: 0,
+            lastBehaviorFrameAt: 0,
+            lastActivityAt: 0,
+            sleepAt: 0,
+            nextBlinkAt: 0,
+            blinkingUntil: 0,
+            nextBreathAt: 0,
+            breathingUntil: 0,
+            nextMicroActionAt: 0,
+            petActionClass: null,
+            petActionUntil: 0,
+            nextLookAt: 0,
+            petLookX: 0,
+            petLookY: 0,
             pausedAt: null,
             characterHome: null,
             characterSize: null,
@@ -615,7 +610,11 @@ if (mascot) {
             updateBannerBehavior(state, now);
             const isSleepy = state.mood === 'sleepy';
             const isReducedMotion = reducedMotion.matches;
-            const gaze = isSleepy ? { x: 0, y: 0, closeness: 0 } : getGazeTarget(state, now);
+            const gaze = isSleepy
+                ? { x: 0, y: 0, closeness: 0 }
+                : state.behaviorMode === 'banner-playful'
+                    ? { x: state.petLookX || 0, y: state.petLookY || 0, closeness: 0 }
+                    : getGazeTarget(state, now);
             const values = state.values;
             const headAmount = isReducedMotion ? 0.2 : 0.15;
             const layerAmount = isReducedMotion ? 0.2 : 0.1;
@@ -698,6 +697,7 @@ if (mascot) {
         if (
             document.hidden
             || reducedMotion.matches
+            || state.behaviorMode === 'banner-playful'
             || state.mood === 'sleepy'
             || !state?.isVisible
             || state.blinkTimer
@@ -753,10 +753,17 @@ if (mascot) {
                 const pausedFor = performance.now() - state.pausedAt;
                 state.behaviorSince += pausedFor;
                 state.behaviorUntil += pausedFor;
-                state.minimumRestUntil += pausedFor;
-                state.selfPlayAt += pausedFor;
-                state.pounceCooldownUntil += pausedFor;
-                state.nextPounceAt += pausedFor;
+                state.lastActivityAt += pausedFor;
+                state.sleepAt += pausedFor;
+                state.nextBlinkAt += pausedFor;
+                state.nextBreathAt += pausedFor;
+                state.nextMicroActionAt += pausedFor;
+                state.nextLookAt += pausedFor;
+                state.nextMindChangeAt += pausedFor;
+                state.blinkingUntil += pausedFor;
+                state.breathingUntil += pausedFor;
+                state.petActionUntil += pausedFor;
+                state.lastBehaviorFrameAt = performance.now();
                 state.pausedAt = null;
             }
             scheduleBlink(state);
@@ -823,6 +830,8 @@ if (mascot) {
     }
 
     function setCatBehavior(name, targetMascot = document.querySelector('[data-cat-behavior="banner-playful"]')) {
+        name = name.toLowerCase().replace(/_/g, '-');
+        name = behaviorAliases[name] || name;
         if (!behaviorModes.includes(name)) {
             throw new RangeError(`Unknown cat behavior: ${name}`);
         }
@@ -1050,10 +1059,7 @@ if (mascot) {
 
         targetMascot.addEventListener('click', () => {
             if (state.behaviorMode === 'banner-playful') {
-                state.behaviorPointer = pointerPoint;
-                state.behaviorPointerActive = Boolean(pointerPoint);
-                setBehaviorState(state, 'playing');
-                state.behaviorSelfPlay = !state.behaviorPointerActive;
+                setBehaviorState(state, 'sit');
                 state.behaviorUntil = performance.now() + 1800;
             }
             playClickReaction(targetMascot);
@@ -1069,6 +1075,7 @@ if (mascot) {
     function scheduleRestingAction(state) {
         if (
             state.variant !== 'resting'
+            || state.behaviorMode === 'banner-playful'
             || state.mood === 'sleepy'
             || reducedMotion.matches
             || document.hidden
@@ -1156,6 +1163,13 @@ if (mascot) {
 
     function recordActivity() {
         trackingStates.forEach((state) => {
+            if (state.behaviorMode === 'banner-playful') {
+                const now = performance.now();
+                state.lastActivityAt = now;
+                state.sleepAt = now + randomBetween(15000, 20000);
+                return;
+            }
+
             if (state.sleepAfter <= 0) {
                 return;
             }
@@ -1182,7 +1196,6 @@ if (mascot) {
             state.focusPoint = null;
             clearAmbientGlance(state);
             triggerScratch(state, pointerPoint);
-            updateBannerPointer(state, pointerPoint);
         });
         recordActivity();
         ensureTrackingFrame();
@@ -1195,19 +1208,8 @@ if (mascot) {
 
         touchPointerIsDown = false;
         touchReturnAt = performance.now() + 800;
-        trackingStates.forEach((state) => {
-            if (state.behaviorMode === 'banner-playful') {
-                state.behaviorPointerActive = false;
-            }
-        });
         window.setTimeout(() => {
             trackingStates.forEach((state) => {
-                if (state.behaviorMode === 'banner-playful' && !state.behaviorSelfPlay) {
-                    state.behaviorPointer = null;
-                    if (state.behaviorState === 'playing') {
-                        state.behaviorUntil = Math.min(state.behaviorUntil, performance.now() + 1);
-                    }
-                }
                 scheduleAmbientGlance(state);
             });
             ensureTrackingFrame();
@@ -1222,7 +1224,6 @@ if (mascot) {
 
         pointerPoint = null;
         trackingStates.forEach((state) => {
-            updateBannerPointer(state, null);
             scheduleAmbientGlance(state);
         });
         ensureTrackingFrame();
@@ -1285,18 +1286,11 @@ if (mascot) {
                 clearAmbientGlance(state);
                 state.shell?.classList.remove('is-hovered');
                 if (state.behaviorMode === 'banner-playful' && state.character) {
-                    state.behaviorState = 'resting';
-                    state.behaviorPointerActive = false;
-                    state.behaviorTarget = { x: 0, y: 0 };
                     state.behaviorPosition = { x: 0, y: 0 };
+                    state.behaviorVelocity = { x: 0, y: 0 };
                     state.character.style.setProperty('--cat-behavior-x', '0px');
                     state.character.style.setProperty('--cat-behavior-y', '0px');
-                    state.mascot.classList.remove(
-                        'cat-behavior--noticing',
-                        'cat-behavior--playing',
-                        'cat-behavior--hiding'
-                    );
-                    state.mascot.classList.add('cat-behavior--resting');
+                    setBehaviorState(state, 'sit');
                 }
                 state.mascot.classList.remove(
                     'cat-mascot--swatting-left',
@@ -1315,7 +1309,7 @@ if (mascot) {
 
         trackingStates.forEach((state) => {
             if (state.behaviorMode === 'banner-playful') {
-                setBehaviorState(state, 'resting');
+                setBehaviorState(state, 'sit');
             }
             scheduleBlink(state);
             scheduleAmbientGlance(state);

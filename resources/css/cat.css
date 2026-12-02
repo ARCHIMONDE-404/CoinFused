@@ -67,58 +67,140 @@
     touch-action: pan-y;
 }
 
-.dashboard-cat-shell--resting .cat-mascot__idle {
-    animation: cat-resting-breathe 4.8s ease-in-out infinite;
+.dashboard-cat-shell--resting .cat-pet__pose {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 360ms ease-in-out, transform 250ms ease-in-out;
+}
+
+.dashboard-cat-shell--resting .cat-mascot[data-cat-pose="sit"] .cat-pet__pose--sit,
+.dashboard-cat-shell--resting .cat-mascot[data-cat-pose="look-around"] .cat-pet__pose--look-around,
+.dashboard-cat-shell--resting .cat-mascot[data-cat-pose="walk"] .cat-pet__pose--walk,
+.dashboard-cat-shell--resting .cat-mascot[data-cat-pose="lie-down"] .cat-pet__pose--lie-down,
+.dashboard-cat-shell--resting .cat-mascot[data-cat-pose="stretch"] .cat-pet__pose--stretch,
+.dashboard-cat-shell--resting .cat-mascot[data-cat-pose="sleep"] .cat-pet__pose--sleep {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.dashboard-cat-shell--resting .cat-mascot__idle,
+.dashboard-cat-shell--resting .cat-mascot__head-idle,
+.dashboard-cat-shell--resting .cat-mascot__ear,
+.dashboard-cat-shell--resting .cat-mascot__tail {
+    animation: none;
 }
 
 .dashboard-cat-shell--resting .cat-mascot__eyelids {
     transform: scaleY(0.28);
 }
 
-.dashboard-cat-shell--resting .cat-mascot__head-idle {
+.dashboard-cat-shell--resting .cat-pet__pose--walk .cat-mascot__head {
+    transform-origin: 146px 87px;
+}
+
+.dashboard-cat-shell--resting .cat-pet__pose--lie-down .cat-mascot__head,
+.dashboard-cat-shell--resting .cat-pet__pose--sleep .cat-mascot__head {
+    transform-origin: 154px 128px;
+}
+
+.dashboard-cat-shell--resting .cat-pet__pose--stretch .cat-mascot__head {
+    transform-origin: 158px 89px;
+}
+
+.dashboard-cat-shell--resting .cat-mascot[data-cat-walk-direction="left"] .cat-pet__pose--walk {
     transform-box: view-box;
-    transform-origin: 110px 83px;
-    animation: cat-resting-head-tilt 8s ease-in-out infinite;
+    transform-origin: 0 0;
+    transform: translateX(220px) scaleX(-1);
 }
 
-.dashboard-cat-shell--resting .cat-mascot__tail {
-    animation-duration: 7.2s;
+.dashboard-cat-shell--resting .cat-mascot[data-cat-walk-direction="right"] .cat-pet__pose--walk {
+    transform: none;
 }
 
-.dashboard-cat-shell--resting .cat-mascot.cat-behavior--noticing .cat-mascot__idle {
-    animation: cat-banner-crouch 600ms ease-in-out both;
+.dashboard-cat-shell--resting .cat-mascot--pet-ear-twitch .cat-pet__ears,
+.dashboard-cat-shell--resting .cat-mascot--pet-ear-twitch .cat-mascot__ears {
+    animation: cat-pet-ear-twitch 620ms ease-in-out both;
 }
 
-.dashboard-cat-shell--resting .cat-mascot.cat-behavior--noticing .cat-mascot__ear {
-    animation: cat-banner-ear-perk 480ms ease-out both;
+.dashboard-cat-shell--resting .cat-mascot--pet-tail-flick .cat-pet__tail,
+.dashboard-cat-shell--resting .cat-mascot--pet-tail-flick .cat-mascot__tail {
+    animation: cat-pet-tail-flick var(--cat-tail-flick-duration, 900ms) ease-in-out both;
 }
 
-.dashboard-cat-shell--resting .cat-mascot.cat-behavior--noticing {
-    --cat-pupil-scale: 1.14;
+.dashboard-cat-shell--resting .cat-mascot--pet-whisker-twitch .cat-pet__whiskers,
+.dashboard-cat-shell--resting .cat-mascot--pet-whisker-twitch .cat-mascot__whiskers {
+    animation: cat-pet-whisker-twitch 600ms ease-in-out both;
 }
 
-.dashboard-cat-shell--resting .cat-mascot.cat-behavior--playing .cat-mascot__idle {
-    animation: cat-banner-play-wiggle 1.35s ease-in-out infinite;
+.dashboard-cat-shell--resting .cat-mascot--pet-glance .cat-mascot__head {
+    transition: transform 500ms ease-in-out;
 }
 
-.dashboard-cat-shell--resting .cat-mascot.cat-behavior--playing.cat-mascot--banner-pouncing .cat-mascot__idle {
-    animation: cat-banner-pounce 520ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+.dashboard-cat-shell--resting .cat-pet--breathing .cat-pet__body {
+    animation: cat-pet-breathe var(--cat-breath-duration, 850ms) ease-in-out both;
 }
 
-.dashboard-cat-shell--resting .cat-mascot.cat-behavior--playing.cat-mascot--happy .cat-mascot__idle {
-    animation: cat-happy-bounce 620ms ease-out;
+.dashboard-cat-shell--resting .cat-behavior--walk .cat-pet__body {
+    animation: cat-pet-walk-bob var(--cat-walk-duration, 600ms) ease-in-out infinite;
 }
 
-.dashboard-cat-shell--resting .cat-mascot.cat-behavior--playing.cat-mascot--surprised .cat-mascot__idle {
-    animation: cat-surprised-hop 620ms ease-out;
+.dashboard-cat-shell--resting .cat-behavior--walk .cat-pet__leg--front-left,
+.dashboard-cat-shell--resting .cat-behavior--walk .cat-pet__leg--back-right {
+    transform-box: fill-box;
+    transform-origin: center top;
+    animation: cat-pet-walk-step var(--cat-walk-duration, 600ms) ease-in-out infinite;
 }
 
-.dashboard-cat-shell--resting .cat-mascot.cat-behavior--playing .cat-mascot__ears {
-    transform: translate(var(--cat-ear-x), calc(var(--cat-ear-y) - 1px));
+.dashboard-cat-shell--resting .cat-behavior--walk .cat-pet__leg--front-right,
+.dashboard-cat-shell--resting .cat-behavior--walk .cat-pet__leg--back-left {
+    transform-box: fill-box;
+    transform-origin: center top;
+    animation: cat-pet-walk-step var(--cat-walk-duration, 600ms) -280ms ease-in-out infinite;
 }
 
-.dashboard-cat-shell--resting .cat-mascot.cat-behavior--hiding .cat-mascot__idle {
-    animation: cat-banner-crouch 500ms ease-in-out both;
+.dashboard-cat-shell--resting .cat-behavior--walk .cat-pet__tail {
+    animation: cat-pet-walk-tail 850ms ease-in-out infinite;
+}
+
+.dashboard-cat-shell--resting .cat-behavior--stretch .cat-pet__body {
+    animation: cat-pet-stretch 700ms ease-in-out both;
+}
+
+.dashboard-cat-shell--resting .cat-mascot[data-cat-pose="sleep"] .cat-pet__sleep-zs {
+    opacity: 1;
+}
+
+.dashboard-cat-shell--resting .cat-pet__sleep-zs {
+    opacity: 0;
+    transition: opacity 250ms ease-out;
+}
+
+.dashboard-cat-shell--resting .cat-pet__sleep-zs text {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: cat-pet-z-float 2.4s ease-in-out infinite;
+}
+
+.dashboard-cat-shell--resting .cat-pet__sleep-zs text:nth-child(2) {
+    animation-delay: -800ms;
+}
+
+.dashboard-cat-shell--resting .cat-pet__sleep-zs text:nth-child(3) {
+    animation-delay: -1.6s;
+}
+
+.dashboard-cat-shell--resting .cat-pet__tail {
+    transform-box: view-box;
+    transform-origin: 55px 145px;
+}
+
+.dashboard-cat-shell--resting .cat-mascot[data-cat-pose="lie-down"] .cat-pet__tail,
+.dashboard-cat-shell--resting .cat-mascot[data-cat-pose="sleep"] .cat-pet__tail {
+    transform-origin: 58px 151px;
+}
+
+.dashboard-cat-shell--resting .cat-mascot--mood-sleepy .cat-mascot__idle {
+    animation: none;
 }
 
 .dashboard-cat-shell--resting .cat-mascot__paw--wave {
@@ -688,51 +770,6 @@
     }
 }
 
-@keyframes cat-banner-pounce {
-    0%,
-    100% {
-        transform: translateY(0) scale(1);
-    }
-
-    18% {
-        transform: translateY(3px) scale(1.04, 0.94);
-    }
-
-    52% {
-        transform: translateY(-8px) scale(0.97, 1.05);
-    }
-
-    74% {
-        transform: translateY(2px) scale(1.02, 0.98);
-    }
-}
-
-@keyframes cat-resting-breathe {
-    0%,
-    100% {
-        transform: scale(1);
-    }
-
-    50% {
-        transform: scale(1.012);
-    }
-}
-
-@keyframes cat-resting-head-tilt {
-    0%,
-    100% {
-        transform: rotate(0);
-    }
-
-    36% {
-        transform: rotate(-1.5deg);
-    }
-
-    68% {
-        transform: rotate(1deg);
-    }
-}
-
 @keyframes cat-ear-twitch {
     0%,
     91%,
@@ -1018,43 +1055,124 @@
     }
 }
 
-@keyframes cat-banner-crouch {
+@keyframes cat-pet-breathe {
+    0%,
+    100% {
+        transform: translateY(0) scale(1);
+    }
+
+    52% {
+        transform: translateY(-1px) scale(1.014);
+    }
+}
+
+@keyframes cat-pet-ear-twitch {
+    0%,
+    100% {
+        transform: translateY(0) rotate(0);
+    }
+
+    35% {
+        transform: translateY(-1px) rotate(-6deg);
+    }
+
+    64% {
+        transform: translateY(1px) rotate(3deg);
+    }
+}
+
+@keyframes cat-pet-tail-flick {
+    0%,
+    100% {
+        transform: rotate(0);
+    }
+
+    28% {
+        transform: rotate(-8deg);
+    }
+
+    56% {
+        transform: rotate(6deg);
+    }
+
+    78% {
+        transform: rotate(-3deg);
+    }
+}
+
+@keyframes cat-pet-whisker-twitch {
+    0%,
+    100% {
+        transform: translate(0, 0);
+    }
+
+    35% {
+        transform: translate(1px, -1px);
+    }
+
+    70% {
+        transform: translate(-1px, 0);
+    }
+}
+
+@keyframes cat-pet-walk-bob {
+    0%,
+    100% {
+        transform: translateY(0) scaleY(1);
+    }
+
+    50% {
+        transform: translateY(-2px) scaleY(1.015);
+    }
+}
+
+@keyframes cat-pet-walk-step {
+    0%,
+    100% {
+        transform: translateY(0) rotate(0);
+    }
+
+    50% {
+        transform: translateY(-5px) rotate(-10deg);
+    }
+}
+
+@keyframes cat-pet-walk-tail {
+    0%,
+    100% {
+        transform: rotate(4deg);
+    }
+
+    50% {
+        transform: rotate(-5deg);
+    }
+}
+
+@keyframes cat-pet-stretch {
     0%,
     100% {
         transform: scale(1);
     }
 
-    45% {
-        transform: translateY(3px) scale(1.015, 0.965);
+    40% {
+        transform: translateX(3px) scaleX(1.06);
+    }
+
+    72% {
+        transform: translateX(-1px) scaleX(0.99);
     }
 }
 
-@keyframes cat-banner-ear-perk {
-    0% {
-        transform: translateY(2px) rotate(0);
-    }
-
-    55% {
-        transform: translateY(-2px) rotate(-5deg);
-    }
-
-    100% {
-        transform: translateY(0) rotate(0);
-    }
-}
-
-@keyframes cat-banner-play-wiggle {
+@keyframes cat-pet-z-float {
     0%,
     100% {
-        transform: translateY(0) rotate(0) scale(1);
+        transform: translateY(4px);
+        opacity: 0.45;
     }
 
-    32% {
-        transform: translateY(1px) rotate(-1deg) scale(0.99, 1.01);
-    }
-
-    68% {
-        transform: translateY(-2px) rotate(1deg) scale(1.01, 0.99);
+    50% {
+        transform: translateY(-5px);
+        opacity: 1;
     }
 }
 
