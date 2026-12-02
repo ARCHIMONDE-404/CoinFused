@@ -23,6 +23,163 @@
     --cat-tail-y: 0px;
 }
 
+.dashboard-cat-shell {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: visible;
+    flex: none;
+}
+
+.dashboard-cat-character {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    flex: none;
+    transform: translate3d(var(--cat-behavior-x, 0px), var(--cat-behavior-y, 0px), 0);
+}
+
+.dashboard-cat-svg {
+    width: 100%;
+    height: 100%;
+    flex: none;
+}
+
+.dashboard-cat-shell--resting {
+    justify-content: space-between;
+    gap: 0.5rem;
+    pointer-events: none;
+}
+
+.dashboard-cat-shell--resting .dashboard-cat-character {
+    width: 54%;
+    height: auto;
+    aspect-ratio: 220 / 230;
+    flex: 0 0 54%;
+    align-self: flex-end;
+    will-change: transform;
+}
+
+.dashboard-cat-shell--resting .dashboard-cat-svg {
+    pointer-events: visiblePainted;
+    touch-action: pan-y;
+}
+
+.dashboard-cat-shell--resting .cat-mascot__idle {
+    animation: cat-resting-breathe 4.8s ease-in-out infinite;
+}
+
+.dashboard-cat-shell--resting .cat-mascot__eyelids {
+    transform: scaleY(0.28);
+}
+
+.dashboard-cat-shell--resting .cat-mascot__head-idle {
+    transform-box: view-box;
+    transform-origin: 110px 83px;
+    animation: cat-resting-head-tilt 8s ease-in-out infinite;
+}
+
+.dashboard-cat-shell--resting .cat-mascot__tail {
+    animation-duration: 7.2s;
+}
+
+.dashboard-cat-shell--resting .cat-mascot.cat-behavior--noticing .cat-mascot__idle {
+    animation: cat-banner-crouch 600ms ease-in-out both;
+}
+
+.dashboard-cat-shell--resting .cat-mascot.cat-behavior--noticing .cat-mascot__ear {
+    animation: cat-banner-ear-perk 480ms ease-out both;
+}
+
+.dashboard-cat-shell--resting .cat-mascot.cat-behavior--noticing {
+    --cat-pupil-scale: 1.14;
+}
+
+.dashboard-cat-shell--resting .cat-mascot.cat-behavior--playing .cat-mascot__idle {
+    animation: cat-banner-play-wiggle 1.35s ease-in-out infinite;
+}
+
+.dashboard-cat-shell--resting .cat-mascot.cat-behavior--playing.cat-mascot--banner-pouncing .cat-mascot__idle {
+    animation: cat-banner-pounce 520ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+.dashboard-cat-shell--resting .cat-mascot.cat-behavior--playing.cat-mascot--happy .cat-mascot__idle {
+    animation: cat-happy-bounce 620ms ease-out;
+}
+
+.dashboard-cat-shell--resting .cat-mascot.cat-behavior--playing.cat-mascot--surprised .cat-mascot__idle {
+    animation: cat-surprised-hop 620ms ease-out;
+}
+
+.dashboard-cat-shell--resting .cat-mascot.cat-behavior--playing .cat-mascot__ears {
+    transform: translate(var(--cat-ear-x), calc(var(--cat-ear-y) - 1px));
+}
+
+.dashboard-cat-shell--resting .cat-mascot.cat-behavior--hiding .cat-mascot__idle {
+    animation: cat-banner-crouch 500ms ease-in-out both;
+}
+
+.dashboard-cat-shell--resting .cat-mascot__paw--wave {
+    animation: none;
+}
+
+.dashboard-cat-speech {
+    position: relative;
+    z-index: 3;
+    flex: 0 0 36%;
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: 1rem;
+    background: rgba(255, 255, 255, 0.95);
+    padding: 0.4rem 0.45rem;
+    box-shadow: 0 5px 16px rgba(78, 54, 127, 0.12);
+    color: #2a1b52;
+    font-size: clamp(0.52rem, 0.9vw, 0.7rem);
+    font-weight: 800;
+    line-height: 1.25;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.dashboard-cat-speech span {
+    position: absolute;
+    right: -0.3rem;
+    bottom: 0.55rem;
+    width: 0.55rem;
+    height: 0.55rem;
+    transform: rotate(-45deg);
+    border-right: 1px solid rgba(255, 255, 255, 0.9);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.9);
+    background: #fff;
+}
+
+.dashboard-cat-shell--resting .dashboard-cat-speech {
+    pointer-events: none;
+}
+
+.dashboard-cat-sparkle {
+    position: absolute;
+    z-index: 2;
+    pointer-events: none;
+}
+
+.dashboard-cat-sparkle--small {
+    top: 0.15rem;
+    left: 0.05rem;
+    width: 0.8rem;
+    height: 0.8rem;
+    color: #5b3fd1;
+}
+
+.dashboard-cat-sparkle--large {
+    top: 0.2rem;
+    right: 0.05rem;
+    width: 0.65rem;
+    height: 0.65rem;
+    color: #fff;
+}
+
 .cat-mascot__idle {
     transform-box: view-box;
     transform-origin: 110px 115px;
@@ -36,11 +193,13 @@
 }
 
 .cat-mascot__pupils {
+    transform-box: view-box;
+    transform-origin: 110px 78px;
     transform: translate(
         calc(var(--cat-pupil-x) + var(--cat-pupil-mood-x)),
         calc(var(--cat-pupil-y) + var(--cat-pupil-mood-y))
-    );
-    transition: opacity 240ms ease-out;
+    ) scale(var(--cat-pupil-scale, 1));
+    transition: opacity 240ms ease-out, transform 250ms ease-out;
 }
 
 .cat-mascot__eyes,
@@ -53,6 +212,7 @@
 .cat-mascot__smile,
 .cat-mascot__mouth-worried,
 .cat-mascot__mouth-sleepy,
+.cat-mascot__yawn-mouth,
 .cat-mascot__counting-numbers,
 .cat-mascot__saved-coins,
 .cat-mascot__sweat,
@@ -76,7 +236,7 @@
 }
 
 .cat-mascot__pupils {
-    transition: opacity 240ms ease-out;
+    transition: opacity 240ms ease-out, transform 250ms ease-out;
 }
 
 .cat-mascot__pupils circle:first-child {
@@ -155,6 +315,24 @@
 }
 
 .cat-mascot__mouth-neutral {
+    opacity: 1;
+}
+
+.cat-mascot__yawn-mouth {
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: scale(0.4);
+}
+
+.cat-mascot--yawn .cat-mascot__mouth-neutral,
+.cat-mascot--yawn .cat-mascot__smile,
+.cat-mascot--yawn .cat-mascot__mouth-worried,
+.cat-mascot--yawn .cat-mascot__mouth-sleepy {
+    opacity: 0;
+}
+
+.cat-mascot--yawn .cat-mascot__yawn-mouth {
+    transform: scale(1);
     opacity: 1;
 }
 
@@ -396,6 +574,41 @@
     animation: cat-paw-wave 950ms 450ms ease-in-out both;
 }
 
+.cat-mascot__paw--left,
+.cat-mascot__paw--right {
+    transform-box: view-box;
+}
+
+.cat-mascot__paw--left {
+    transform-origin: 79px 162px;
+}
+
+.cat-mascot__paw--right {
+    transform-origin: 141px 162px;
+}
+
+.cat-mascot__swish {
+    opacity: 0;
+    transform-box: view-box;
+}
+
+.cat-mascot--swatting-left .cat-mascot__paw--left,
+.cat-mascot--swatting-right .cat-mascot__paw--right {
+    animation: cat-swat 340ms ease-in-out 3;
+}
+
+.cat-mascot--swatting-left .cat-mascot__swish--left,
+.cat-mascot--swatting-right .cat-mascot__swish--right {
+    animation: cat-swish 340ms ease-out 3;
+}
+
+.dashboard-cat-shell--resting .cat-mascot--banner-swat.cat-mascot--swatting-left .cat-mascot__paw--left,
+.dashboard-cat-shell--resting .cat-mascot--banner-swat.cat-mascot--swatting-right .cat-mascot__paw--right,
+.dashboard-cat-shell--resting .cat-mascot--banner-swat.cat-mascot--swatting-left .cat-mascot__swish--left,
+.dashboard-cat-shell--resting .cat-mascot--banner-swat.cat-mascot--swatting-right .cat-mascot__swish--right {
+    animation-iteration-count: 1;
+}
+
 .cat-mascot__heart {
     transform-box: fill-box;
     transform-origin: center;
@@ -423,6 +636,10 @@
 
 .cat-mascot--happy .cat-mascot__idle {
     animation: cat-happy-bounce 620ms ease-out;
+}
+
+.cat-mascot--surprised .cat-mascot__idle {
+    animation: cat-surprised-hop 620ms ease-out;
 }
 
 .cat-mascot--happy .cat-mascot__coin-spin {
@@ -468,6 +685,51 @@
 
     50% {
         transform: translateY(-5px);
+    }
+}
+
+@keyframes cat-banner-pounce {
+    0%,
+    100% {
+        transform: translateY(0) scale(1);
+    }
+
+    18% {
+        transform: translateY(3px) scale(1.04, 0.94);
+    }
+
+    52% {
+        transform: translateY(-8px) scale(0.97, 1.05);
+    }
+
+    74% {
+        transform: translateY(2px) scale(1.02, 0.98);
+    }
+}
+
+@keyframes cat-resting-breathe {
+    0%,
+    100% {
+        transform: scale(1);
+    }
+
+    50% {
+        transform: scale(1.012);
+    }
+}
+
+@keyframes cat-resting-head-tilt {
+    0%,
+    100% {
+        transform: rotate(0);
+    }
+
+    36% {
+        transform: rotate(-1.5deg);
+    }
+
+    68% {
+        transform: rotate(1deg);
     }
 }
 
@@ -538,6 +800,38 @@
     }
 }
 
+@keyframes cat-swat {
+    0%,
+    100% {
+        transform: rotate(0);
+    }
+
+    45% {
+        transform: translateY(-9px) rotate(var(--cat-swat-angle, -30deg));
+    }
+
+    70% {
+        transform: translateY(-2px) rotate(15deg);
+    }
+}
+
+@keyframes cat-swish {
+    0%,
+    100% {
+        transform: translateY(3px) scale(0.8);
+        opacity: 0;
+    }
+
+    40% {
+        transform: translateY(-3px) scale(1);
+        opacity: 0.9;
+    }
+
+    75% {
+        opacity: 0.65;
+    }
+}
+
 @keyframes cat-heart-drift {
     0% {
         transform: translateY(7px) scale(0.75);
@@ -583,6 +877,21 @@
 
     62% {
         transform: translateY(2px) scale(0.99);
+    }
+}
+
+@keyframes cat-surprised-hop {
+    0%,
+    100% {
+        transform: translateY(0) scale(1);
+    }
+
+    35% {
+        transform: translateY(-12px) scale(1.025);
+    }
+
+    58% {
+        transform: translateY(1px) scale(0.99);
     }
 }
 
@@ -709,6 +1018,46 @@
     }
 }
 
+@keyframes cat-banner-crouch {
+    0%,
+    100% {
+        transform: scale(1);
+    }
+
+    45% {
+        transform: translateY(3px) scale(1.015, 0.965);
+    }
+}
+
+@keyframes cat-banner-ear-perk {
+    0% {
+        transform: translateY(2px) rotate(0);
+    }
+
+    55% {
+        transform: translateY(-2px) rotate(-5deg);
+    }
+
+    100% {
+        transform: translateY(0) rotate(0);
+    }
+}
+
+@keyframes cat-banner-play-wiggle {
+    0%,
+    100% {
+        transform: translateY(0) rotate(0) scale(1);
+    }
+
+    32% {
+        transform: translateY(1px) rotate(-1deg) scale(0.99, 1.01);
+    }
+
+    68% {
+        transform: translateY(-2px) rotate(1deg) scale(1.01, 0.99);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .cat-mascot *,
     .cat-mascot *::before,
@@ -720,5 +1069,19 @@
     .cat-mascot__meow,
     .cat-mascot__mood-bubble {
         transition: none;
+    }
+}
+
+@media (max-width: 639px) {
+    .dashboard-cat-speech {
+        flex-basis: 42%;
+        min-width: 0;
+        padding: 0.25rem 0.15rem;
+        font-size: 0.4rem;
+    }
+
+    .dashboard-cat-shell--resting .dashboard-cat-character {
+        width: 48%;
+        flex-basis: 48%;
     }
 }

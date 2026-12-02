@@ -54,7 +54,7 @@
         </div>
 
         <!-- Hero Welcome Banner -->
-        <section class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#EFE6FF] via-[#E6D7FE] to-[#DBC5FD] border border-plum-200 px-5 sm:px-8 pt-5 pb-3 sm:py-6 shadow-sm print:hidden">
+        <section data-cat-banner class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#EFE6FF] via-[#E6D7FE] to-[#DBC5FD] border border-plum-200 px-5 sm:px-8 pt-5 pb-3 sm:py-6 shadow-sm print:hidden">
             <!-- Subtle Sparkles -->
             <svg class="absolute top-3 left-1/2 w-5 h-5 text-white/75 pointer-events-none" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M12 2L14 10L22 12L14 14L12 22L10 14L2 12L10 10L12 2Z" />
@@ -64,7 +64,7 @@
             </svg>
 
             <div class="flex items-end sm:items-center justify-between gap-2">
-                <div class="z-10 pb-2 sm:pb-0">
+                <div class="z-10 pb-2 sm:pb-0" data-cat-copy>
                     <h1 class="text-xl sm:text-3xl font-extrabold tracking-tight text-plum-900 leading-tight">
                         Welcome back,<br class="sm:hidden"> {{ Auth::user()->name }}!
                     </h1>
@@ -74,8 +74,12 @@
                     </p>
                 </div>
 
-                <div class="-mb-3 sm:-mb-6 -mr-2 sm:-mr-2 shrink-0">
-                    <x-cat-peeking />
+                <div class="relative z-10 shrink-0">
+                    <x-dashboard-cat
+                        variant="resting"
+                        behavior="banner-playful"
+                        class="dashboard-cat-banner w-36 h-28 sm:w-64 sm:h-44"
+                    />
                 </div>
             </div>
         </section>
@@ -275,8 +279,13 @@
             </div>
 
             <!-- Encouragement Card -->
-            <div class="lg:col-span-5 rounded-3xl bg-gradient-to-br from-[#F3EBFF] via-[#EAE0FE] to-[#DFCCFC] border border-plum-200 p-5 sm:p-6 shadow-sm flex items-center justify-between gap-4">
-                <x-cat-coin class="w-28 h-28 sm:w-36 sm:h-36 shrink-0" />
+            <div class="lg:col-span-5 relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#F3EBFF] via-[#EAE0FE] to-[#DFCCFC] border border-plum-200 p-5 sm:p-6 shadow-sm flex items-center justify-between gap-4">
+                <x-dashboard-cat
+                    variant="coin"
+                    :initial-mood="$spentPct > 80 ? 'overspent' : ($remainingPct >= 35 ? 'saved' : 'happy')"
+                    sleep-after="15000"
+                    class="dashboard-cat-encouragement w-28 h-28 sm:w-36 sm:h-36 shrink-0"
+                />
                 <div class="min-w-0">
                     <h3 class="text-xl sm:text-2xl font-extrabold text-plum-900 leading-tight">
                         You&rsquo;re doing great!
