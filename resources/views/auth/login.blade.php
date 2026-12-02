@@ -27,14 +27,14 @@
         <!-- Remember Me -->
         <div class="block mt-4">
             <label for="remember_me" class="inline-flex items-center">
-                <input id="remember_me" type="checkbox" class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500" name="remember">
-                <span class="ms-2 text-sm text-gray-600">{{ __('Remember me') }}</span>
+                <input id="remember_me" type="checkbox" class="rounded border-plum-300 text-plum-600 shadow-sm focus:ring-plum-500" name="remember">
+                <span class="ms-2 text-sm text-plum-700">{{ __('Remember me') }}</span>
             </label>
         </div>
 
         <div class="flex items-center justify-end mt-4">
             @if (Route::has('password.request'))
-                <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('password.request') }}">
+                <a class="underline text-sm text-plum-600 hover:text-plum-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-plum-500" href="{{ route('password.request') }}">
                     {{ __('Forgot your password?') }}
                 </a>
             @endif
@@ -43,5 +43,15 @@
                 {{ __('Log in') }}
             </x-primary-button>
         </div>
+
+        @if (Route::has('register'))
+            <div class="mt-6 pt-5 border-t border-plum-100 text-center">
+                <p class="text-sm text-plum-700 mb-3">Don&rsquo;t have an account yet?</p>
+                <a href="{{ route('register') }}"
+                   class="w-full inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-plum-50 border border-plum-300 text-sm font-semibold text-plum-800 hover:bg-plum-100 transition">
+                    Create an Account
+                </a>
+            </div>
+        @endif
     </form>
 </x-guest-layout>
