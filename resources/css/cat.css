@@ -1,0 +1,724 @@
+.cat-mascot {
+    display: block;
+    overflow: visible;
+    cursor: pointer;
+    --cat-head-x: 0px;
+    --cat-head-y: 0px;
+    --cat-head-tilt: 0deg;
+    --cat-pupil-x: 0px;
+    --cat-pupil-y: 0px;
+    --cat-pupil-mood-x: 0px;
+    --cat-pupil-mood-y: 0px;
+    --cat-eye-scale: 1;
+    --cat-pupil-cross: 0px;
+    --cat-ear-x: 0px;
+    --cat-ear-y: 0px;
+    --cat-whisker-x: 0px;
+    --cat-whisker-y: 0px;
+    --cat-body-x: 0px;
+    --cat-body-y: 0px;
+    --cat-paw-x: 0px;
+    --cat-paw-y: 0px;
+    --cat-tail-x: 0px;
+    --cat-tail-y: 0px;
+}
+
+.cat-mascot__idle {
+    transform-box: view-box;
+    transform-origin: 110px 115px;
+    animation: cat-idle-float 3s ease-in-out infinite;
+}
+
+.cat-mascot__head {
+    transform-box: view-box;
+    transform-origin: 110px 83px;
+    transform: translate(var(--cat-head-x), var(--cat-head-y)) rotate(var(--cat-head-tilt));
+}
+
+.cat-mascot__pupils {
+    transform: translate(
+        calc(var(--cat-pupil-x) + var(--cat-pupil-mood-x)),
+        calc(var(--cat-pupil-y) + var(--cat-pupil-mood-y))
+    );
+    transition: opacity 240ms ease-out;
+}
+
+.cat-mascot__eyes,
+.cat-mascot__happy-eyes,
+.cat-mascot__sparkle-eyes,
+.cat-mascot__sleepy-eyes,
+.cat-mascot__worried-eyes,
+.cat-mascot__wink-eye,
+.cat-mascot__mouth-neutral,
+.cat-mascot__smile,
+.cat-mascot__mouth-worried,
+.cat-mascot__mouth-sleepy,
+.cat-mascot__counting-numbers,
+.cat-mascot__saved-coins,
+.cat-mascot__sweat,
+.cat-mascot__sleepy-zs,
+.cat-mascot__reaction-heart,
+.cat-mascot__reaction-sparkles {
+    opacity: 0;
+    transition: opacity 250ms ease-out, transform 250ms ease-out;
+}
+
+.cat-mascot__eyes,
+.cat-mascot__pupils {
+    opacity: 1;
+}
+
+.cat-mascot__eyes {
+    transform-box: view-box;
+    transform-origin: 110px 78px;
+    transform: scale(var(--cat-eye-scale));
+    transition: opacity 250ms ease-out;
+}
+
+.cat-mascot__pupils {
+    transition: opacity 240ms ease-out;
+}
+
+.cat-mascot__pupils circle:first-child {
+    transform: translateX(var(--cat-pupil-cross));
+}
+
+.cat-mascot__pupils circle:nth-child(2) {
+    transform: translateX(calc(0px - var(--cat-pupil-cross)));
+}
+
+.cat-mascot__ears {
+    transform-box: view-box;
+    transform: translate(var(--cat-ear-x), var(--cat-ear-y));
+}
+
+.cat-mascot__whiskers {
+    transform-box: view-box;
+    transform: translate(var(--cat-whisker-x), var(--cat-whisker-y));
+}
+
+.cat-mascot__idle > ellipse {
+    transform-box: view-box;
+    transform: translate(var(--cat-body-x), var(--cat-body-y));
+}
+
+.cat-mascot__paws {
+    transform-box: view-box;
+    transform: translate(var(--cat-paw-x), var(--cat-paw-y));
+}
+
+.cat-mascot__eyelids {
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: scaleY(0);
+    transition: transform 250ms ease-in-out;
+}
+
+.cat-mascot--blink .cat-mascot__eyelids {
+    transform: scaleY(1);
+    transition-duration: 80ms;
+}
+
+.cat-mascot__ear {
+    transform-box: view-box;
+}
+
+.cat-mascot__ear--left {
+    transform-origin: 65px 69px;
+    animation: cat-ear-twitch 6.1s ease-in-out infinite;
+}
+
+.cat-mascot__ear--right {
+    transform-origin: 155px 69px;
+    animation: cat-ear-twitch 6.7s -2.4s ease-in-out infinite;
+}
+
+.cat-mascot__tail {
+    transform-box: view-box;
+    transform-origin: 151px 150px;
+    animation: cat-tail-sway 5.4s ease-in-out infinite;
+}
+
+.cat-mascot__blush ellipse,
+.cat-mascot__mouth-neutral,
+.cat-mascot__smile {
+    transition: transform 250ms ease-out, opacity 250ms ease-out;
+}
+
+.cat-mascot__blush ellipse {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+.cat-mascot__smile {
+    opacity: 0;
+}
+
+.cat-mascot__mouth-neutral {
+    opacity: 1;
+}
+
+.cat-mascot--mood-happy .cat-mascot__eyes,
+.cat-mascot--mood-happy .cat-mascot__pupils,
+.cat-mascot--mood-saved .cat-mascot__eyes,
+.cat-mascot--mood-saved .cat-mascot__pupils,
+.cat-mascot--mood-sleepy .cat-mascot__eyes,
+.cat-mascot--mood-sleepy .cat-mascot__pupils {
+    opacity: 0;
+}
+
+.cat-mascot--mood-sleepy .cat-mascot__sleepy-eyes {
+    opacity: 1;
+}
+
+.cat-mascot--mood-happy .cat-mascot__happy-eyes,
+.cat-mascot--mood-saved .cat-mascot__sparkle-eyes {
+    opacity: 1;
+}
+
+.cat-mascot--sparkle-eyes .cat-mascot__eyes,
+.cat-mascot--sparkle-eyes .cat-mascot__pupils,
+.cat-mascot--sparkle-eyes .cat-mascot__happy-eyes {
+    opacity: 0;
+}
+
+.cat-mascot--sparkle-eyes .cat-mascot__sparkle-eyes {
+    opacity: 1;
+}
+
+.cat-mascot--mood-happy .cat-mascot__mouth-neutral,
+.cat-mascot--mood-saved .cat-mascot__mouth-neutral,
+.cat-mascot--mood-overspent .cat-mascot__mouth-neutral,
+.cat-mascot--mood-sleepy .cat-mascot__mouth-neutral {
+    opacity: 0;
+}
+
+.cat-mascot--mood-happy .cat-mascot__smile,
+.cat-mascot--mood-saved .cat-mascot__smile {
+    opacity: 1;
+}
+
+.cat-mascot--mood-overspent .cat-mascot__worried-eyes,
+.cat-mascot--mood-overspent .cat-mascot__mouth-worried,
+.cat-mascot--mood-overspent .cat-mascot__sweat {
+    opacity: 1;
+}
+
+.cat-mascot--mood-sleepy .cat-mascot__eyelids {
+    transform: scaleY(1);
+}
+
+.cat-mascot--mood-sleepy .cat-mascot__mouth-sleepy {
+    opacity: 1;
+}
+
+.cat-mascot--mood-sleepy .cat-mascot__blush ellipse {
+    opacity: 0.4;
+    transform: scale(0.85);
+}
+
+.cat-mascot--mood-happy .cat-mascot__blush ellipse,
+.cat-mascot--mood-saved .cat-mascot__blush ellipse {
+    transform: scale(1.3);
+    opacity: 1;
+}
+
+.cat-mascot--mood-counting {
+    --cat-pupil-mood-y: 4px;
+}
+
+.cat-mascot--mood-thinking {
+    --cat-pupil-mood-x: 2px;
+    --cat-pupil-mood-y: -3px;
+}
+
+.cat-mascot--mood-overspent {
+    --cat-pupil-mood-y: 2px;
+}
+
+.cat-mascot--mood-counting .cat-mascot__counting-numbers,
+.cat-mascot--mood-saved .cat-mascot__saved-coins,
+.cat-mascot--mood-sleepy .cat-mascot__sleepy-zs {
+    opacity: 1;
+}
+
+.cat-mascot--mood-thinking + .cat-mascot__meow + .cat-mascot__mood-bubble {
+    transform: translate(-50%, 0) scale(1);
+    opacity: 1;
+}
+
+.cat-mascot__mood-bubble {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    left: 50%;
+    right: auto;
+    transform: translate(-50%, 7px) scale(0.85);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.94);
+    padding: 7px 11px;
+    box-shadow: 0 8px 22px rgba(78, 54, 127, 0.14);
+    color: #5d3cb8;
+    font-size: 0.85rem;
+    font-weight: 800;
+    line-height: 1;
+    opacity: 0;
+    transition: transform 250ms ease-out, opacity 250ms ease-out;
+}
+
+.cat-mascot__number {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+.cat-mascot--mood-counting .cat-mascot__number {
+    animation: cat-number-drift 1.7s ease-in-out infinite;
+}
+
+.cat-mascot__number--two {
+    animation-delay: -550ms;
+}
+
+.cat-mascot__number--three {
+    animation-delay: -1.1s;
+}
+
+.cat-mascot__saved-coin {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+.cat-mascot--mood-saved .cat-mascot__saved-coin {
+    animation: cat-saved-coin-fall 1.7s ease-in infinite;
+}
+
+.cat-mascot__saved-coin--two {
+    animation-delay: -850ms;
+}
+
+.cat-mascot__sweat {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+.cat-mascot--mood-overspent .cat-mascot__sweat {
+    animation: cat-sweat-drop 1.2s ease-in infinite;
+}
+
+.cat-mascot__sleepy-z {
+    transform-box: fill-box;
+    transform-origin: center;
+}
+
+.cat-mascot--mood-sleepy .cat-mascot__sleepy-z {
+    animation: cat-sleepy-z-float 2s ease-in-out infinite;
+}
+
+.cat-mascot__sleepy-z--two {
+    animation-delay: -650ms;
+}
+
+.cat-mascot__sleepy-z--three {
+    animation-delay: -1.3s;
+}
+
+.cat-mascot--mood-sleepy .cat-mascot__idle {
+    animation-name: cat-sleepy-breathe;
+    animation-duration: 5.2s;
+}
+
+.cat-mascot--mood-overspent .cat-mascot__coin-spin {
+    animation: cat-coin-wobble 900ms ease-in-out infinite;
+}
+
+.cat-mascot--reaction-heart .cat-mascot__reaction-heart,
+.cat-mascot--reaction-sparkles .cat-mascot__reaction-sparkles {
+    opacity: 1;
+    animation: cat-mood-pop 700ms ease-out both;
+}
+
+.cat-mascot--reaction-wink .cat-mascot__happy-eyes path:first-child {
+    opacity: 0;
+}
+
+.cat-mascot--reaction-wink .cat-mascot__wink-eye {
+    opacity: 1;
+}
+
+.cat-mascot--mood-happy .cat-mascot__heart {
+    opacity: 1;
+}
+
+.cat-mascot--happy .cat-mascot__heart,
+.cat-mascot--happy .cat-mascot__reaction-heart,
+.cat-mascot--happy .cat-mascot__reaction-sparkles,
+.cat-mascot--happy .cat-mascot__wink-eye {
+    animation-duration: 650ms;
+}
+
+.cat-mascot--stretch .cat-mascot__idle {
+    animation: cat-stretch 700ms ease-out;
+}
+
+.cat-mascot-shell.is-hovered .cat-mascot__blush ellipse {
+    transform: scale(1.35);
+    opacity: 1;
+}
+
+.cat-mascot-shell.is-hovered .cat-mascot__mouth-neutral {
+    opacity: 0;
+}
+
+.cat-mascot-shell.is-hovered .cat-mascot__smile {
+    opacity: 1;
+}
+
+.cat-mascot__gold-coin {
+    transform-box: view-box;
+    transform-origin: 110px 166px;
+}
+
+.cat-mascot__coin-spin {
+    transform-box: view-box;
+    transform-origin: 110px 166px;
+    animation: cat-coin-pulse 2.8s ease-in-out infinite;
+}
+
+.cat-mascot__coin-shine {
+    opacity: 0.08;
+    animation: cat-coin-shine 2.8s ease-in-out infinite;
+}
+
+.cat-mascot__paw--wave {
+    transform-box: view-box;
+    transform-origin: 79px 162px;
+    animation: cat-paw-wave 950ms 450ms ease-in-out both;
+}
+
+.cat-mascot__heart {
+    transform-box: fill-box;
+    transform-origin: center;
+    opacity: 0.8;
+    animation: cat-heart-drift 4.5s ease-in-out infinite;
+}
+
+.cat-mascot__heart--two {
+    animation-delay: -1.6s;
+}
+
+.cat-mascot__heart--three {
+    animation-delay: -3.1s;
+}
+
+.cat-mascot__pop-heart {
+    transform-box: fill-box;
+    transform-origin: center;
+    opacity: 0;
+}
+
+.cat-mascot-shell.is-hovered .cat-mascot__pop-heart {
+    animation: cat-heart-pop 700ms ease-out both;
+}
+
+.cat-mascot--happy .cat-mascot__idle {
+    animation: cat-happy-bounce 620ms ease-out;
+}
+
+.cat-mascot--happy .cat-mascot__coin-spin {
+    animation: cat-coin-spin 700ms ease-out both;
+}
+
+.cat-mascot-shell.is-meowing .cat-mascot__meow {
+    transform: translate(-50%, 0) scale(1);
+    opacity: 1;
+}
+
+.cat-mascot__meow {
+    position: absolute;
+    z-index: 2;
+    top: 4px;
+    left: 50%;
+    transform: translate(-50%, 8px) scale(0.82);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.94);
+    padding: 8px 14px;
+    box-shadow: 0 8px 22px rgba(78, 54, 127, 0.16);
+    color: #5d3cb8;
+    font-size: 0.85rem;
+    font-weight: 800;
+    line-height: 1;
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 150ms ease-out, opacity 150ms ease-out;
+}
+
+.cat-mascot--paused *,
+.cat-mascot--paused *::before,
+.cat-mascot--paused *::after {
+    animation-play-state: paused !important;
+}
+
+@keyframes cat-idle-float {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-5px);
+    }
+}
+
+@keyframes cat-ear-twitch {
+    0%,
+    91%,
+    100% {
+        transform: rotate(0);
+    }
+
+    94% {
+        transform: rotate(-10deg);
+    }
+
+    97% {
+        transform: rotate(5deg);
+    }
+}
+
+@keyframes cat-tail-sway {
+    0%,
+    100% {
+        transform: translate(var(--cat-tail-x), var(--cat-tail-y)) rotate(-3deg);
+    }
+
+    50% {
+        transform: translate(var(--cat-tail-x), var(--cat-tail-y)) rotate(5deg);
+    }
+}
+
+@keyframes cat-coin-pulse {
+    0%,
+    100% {
+        transform: scale(1);
+    }
+
+    50% {
+        transform: scale(1.035);
+    }
+}
+
+@keyframes cat-coin-shine {
+    0%,
+    100% {
+        opacity: 0.06;
+    }
+
+    48%,
+    58% {
+        opacity: 0.42;
+    }
+}
+
+@keyframes cat-paw-wave {
+    0%,
+    100% {
+        transform: rotate(0);
+    }
+
+    22%,
+    54% {
+        transform: rotate(-25deg);
+    }
+
+    38%,
+    70% {
+        transform: rotate(8deg);
+    }
+}
+
+@keyframes cat-heart-drift {
+    0% {
+        transform: translateY(7px) scale(0.75);
+        opacity: 0;
+    }
+
+    22% {
+        opacity: 0.82;
+    }
+
+    100% {
+        transform: translateY(-25px) scale(1);
+        opacity: 0;
+    }
+}
+
+@keyframes cat-heart-pop {
+    0% {
+        transform: translateY(8px) scale(0.25);
+        opacity: 0;
+    }
+
+    65% {
+        transform: translateY(-7px) scale(1.15);
+        opacity: 1;
+    }
+
+    100% {
+        transform: translateY(-12px) scale(1);
+        opacity: 1;
+    }
+}
+
+@keyframes cat-happy-bounce {
+    0%,
+    100% {
+        transform: translateY(0) scale(1);
+    }
+
+    32% {
+        transform: translateY(-16px) scale(1.035);
+    }
+
+    62% {
+        transform: translateY(2px) scale(0.99);
+    }
+}
+
+@keyframes cat-coin-spin {
+    from {
+        transform: rotate(0);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes cat-number-drift {
+    0%,
+    100% {
+        transform: translateY(5px);
+        opacity: 0.35;
+    }
+
+    50% {
+        transform: translateY(-5px);
+        opacity: 1;
+    }
+}
+
+@keyframes cat-saved-coin-fall {
+    0% {
+        transform: translateY(-8px);
+        opacity: 0;
+    }
+
+    25% {
+        opacity: 1;
+    }
+
+    100% {
+        transform: translateY(32px);
+        opacity: 0;
+    }
+}
+
+@keyframes cat-sweat-drop {
+    0%,
+    100% {
+        transform: translateY(-3px);
+        opacity: 0.55;
+    }
+
+    50% {
+        transform: translateY(5px);
+        opacity: 1;
+    }
+}
+
+@keyframes cat-sleepy-z-float {
+    0%,
+    100% {
+        transform: translateY(4px);
+        opacity: 0.5;
+    }
+
+    50% {
+        transform: translateY(-5px);
+        opacity: 1;
+    }
+}
+
+@keyframes cat-sleepy-breathe {
+    0%,
+    100% {
+        transform: translateY(0) scale(1);
+    }
+
+    50% {
+        transform: translateY(-2px) scale(1.015);
+    }
+}
+
+@keyframes cat-coin-wobble {
+    0%,
+    100% {
+        transform: rotate(0);
+    }
+
+    25% {
+        transform: rotate(-6deg);
+    }
+
+    75% {
+        transform: rotate(6deg);
+    }
+}
+
+@keyframes cat-mood-pop {
+    0% {
+        transform: scale(0.6);
+        opacity: 0;
+    }
+
+    65% {
+        transform: scale(1.2);
+        opacity: 1;
+    }
+
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+@keyframes cat-stretch {
+    0%,
+    100% {
+        transform: scale(1);
+    }
+
+    45% {
+        transform: scale(1.045, 0.96);
+    }
+
+    72% {
+        transform: scale(0.99, 1.02);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cat-mascot *,
+    .cat-mascot *::before,
+    .cat-mascot *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+
+    .cat-mascot__meow,
+    .cat-mascot__mood-bubble {
+        transition: none;
+    }
+}
