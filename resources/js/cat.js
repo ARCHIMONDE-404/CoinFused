@@ -115,16 +115,49 @@ if (mascot) {
             minY: minTop - homeTop,
             maxY: maxTop - homeTop,
         };
-        state.behaviorPosition.x = clamp(
-            state.behaviorPosition.x,
-            state.behaviorLimits.minX,
-            state.behaviorLimits.maxX
-        );
-        state.behaviorPosition.y = clamp(
-            state.behaviorPosition.y,
-            state.behaviorLimits.minY,
-            state.behaviorLimits.maxY
-        );
+        const homeTarget = {
+            x: clamp(0, state.behaviorLimits.minX, state.behaviorLimits.maxX),
+            y: clamp(0, state.behaviorLimits.minY, state.behaviorLimits.maxY),
+        };
+        state.interaction.homeTarget = homeTarget;
+        if (state.interaction.mode === 'hide') {
+            state.interaction.hideOffset = state.interaction.hideEdge === 'right'
+                ? { x: state.behaviorLimits.maxX + characterWidth * 0.52, y: homeTarget.y }
+                : { x: homeTarget.x, y: state.behaviorLimits.maxY + characterHeight * 0.52 };
+            state.behaviorPosition = { ...state.interaction.hideOffset };
+        } else if (
+            ['pop-out', 'return'].includes(state.interaction.mode)
+            && state.interaction.hideOffset
+            && (
+                state.interaction.mode === 'pop-out'
+                || state.behaviorPosition.x < state.behaviorLimits.minX
+                || state.behaviorPosition.x > state.behaviorLimits.maxX
+                || state.behaviorPosition.y < state.behaviorLimits.minY
+                || state.behaviorPosition.y > state.behaviorLimits.maxY
+            )
+        ) {
+            state.behaviorPosition.x = clamp(
+                state.behaviorPosition.x,
+                Math.min(state.behaviorLimits.minX, state.interaction.hideOffset.x),
+                Math.max(state.behaviorLimits.maxX, state.interaction.hideOffset.x)
+            );
+            state.behaviorPosition.y = clamp(
+                state.behaviorPosition.y,
+                Math.min(state.behaviorLimits.minY, state.interaction.hideOffset.y),
+                Math.max(state.behaviorLimits.maxY, state.interaction.hideOffset.y)
+            );
+        } else {
+            state.behaviorPosition.x = clamp(
+                state.behaviorPosition.x,
+                state.behaviorLimits.minX,
+                state.behaviorLimits.maxX
+            );
+            state.behaviorPosition.y = clamp(
+                state.behaviorPosition.y,
+                state.behaviorLimits.minY,
+                state.behaviorLimits.maxY
+            );
+        }
         state.character.style.setProperty('--cat-behavior-x', `${state.behaviorPosition.x.toFixed(2)}px`);
         state.character.style.setProperty('--cat-behavior-y', `${state.behaviorPosition.y.toFixed(2)}px`);
         state.bounds = {
@@ -145,6 +178,283 @@ if (mascot) {
             x: randomBetween(limits.minX, limits.maxX),
             y: randomBetween(limits.minY, limits.maxY),
         };
+    }
+
+    function getBannerPointerDistance(state, point) {
+        if (!point || !state.bounds) {
+            return Infinity;
+        }
+
+        return Math.hypot(
+            point.x - (state.bounds.left + state.bounds.width / 2),
+            point.y - (state.bounds.top + state.bounds.height / 2)
+        );
+    }
+
+    function getBannerPointerTarget(state, point, clearance = 0) {
+        const centerX = state.bounds.left + state.bounds.width / 2;
+        const centerY = state.bounds.top + state.bounds.height / 2;
+        const dx = point.x - centerX;
+        const dy = point.y - centerY;
+        const distance = Math.max(1, Math.hypot(dx, dy));
+
+        return {
+            x: clamp(
+                point.x - (dx / distance) * clearance - state.characterHome.left - state.characterSize.width / 2,
+                state.behaviorLimits.minX,
+                state.behaviorLimits.maxX
+            ),
+            y: clamp(
+                point.y - (dy / distance) * clearance - state.characterHome.top - state.characterSize.height / 2,
+                state.behaviorLimits.minY,
+                state.behaviorLimits.maxY
+            ),
+        };
+    }
+
+    function clearBannerInteractionClasses(state) {
+        state.mascot.classList.remove(
+            'cat-mascot--pet-alert',
+            'cat-mascot--pet-stalking',
+            'cat-mascot--pet-hiding',
+            'cat-mascot--pet-pop-out',
+            'cat-mascot--banner-pouncing',
+            'cat-mascot--banner-swat',
+            'cat-mascot--swatting-left',
+            'cat-mascot--swatting-right'
+        );
+    }
+
+    function finishBannerInteraction(state, now) {
+        const interaction = state.interaction;
+        const resumeBehavior = interaction.resumeBehavior;
+        interaction.mode = null;
+        interaction.trackGaze = false;
+        interaction.resumeBehavior = null;
+        interaction.outOfRangeSince = 0;
+        interaction.ignoreUntilMove = true;
+        clearBannerInteractionClasses(state);
+        state.petLookX = 0;
+        state.petLookY = 0;
+        setBehaviorState(
+            state,
+            resumeBehavior && resumeBehavior !== 'walk' ? resumeBehavior : 'sit',
+            now
+        );
+    }
+
+    function beginBannerReturn(state, now) {
+        const interaction = state.interaction;
+        if (interaction.mode === 'return' || interaction.mode === null) {
+            return;
+        }
+
+        if (reducedMotion.matches) {
+            finishBannerInteraction(state, now);
+            return;
+        }
+
+        interaction.mode = 'return';
+        interaction.trackGaze = false;
+        clearBannerInteractionClasses(state);
+        setBehaviorState(state, 'walk', now);
+        state.walkSpeed = randomBetween(40, 54);
+        state.walkTarget = { ...interaction.homeTarget };
+    }
+
+    function startBannerInteraction(state, point, now) {
+        const interaction = state.interaction;
+        const choice = Math.random();
+        interaction.resumeBehavior = state.behaviorState === 'walk' ? 'sit' : state.behaviorState;
+        interaction.startedAt = now;
+        interaction.maxUntil = now + randomBetween(5500, 8000);
+        interaction.outOfRangeSince = 0;
+        interaction.ignoreUntilMove = false;
+
+        if (!reducedMotion.matches && choice < 0.16) {
+            interaction.mode = 'ignore';
+            interaction.until = now + randomBetween(1200, 2200);
+            interaction.ignoreUntilMove = true;
+            return;
+        }
+
+        interaction.mode = reducedMotion.matches
+            ? 'watch'
+            : choice < 0.29 ? 'hide'
+                : choice < 0.53 ? 'watch'
+                    : choice < 0.68 ? 'approach'
+                        : choice < 0.86 ? 'stalk'
+                            : 'play';
+        interaction.trackGaze = true;
+        interaction.pointer = point;
+        interaction.lastEngagedAt = now;
+        interaction.until = now + randomBetween(1800, 3200);
+        state.mascot.classList.add('cat-mascot--pet-alert');
+
+        if (state.mood === 'sleepy') {
+            setCatMood('ready', state.mascot);
+        }
+
+        if (interaction.mode === 'hide') {
+            interaction.hideEdge = Math.random() < 0.5 ? 'right' : 'bottom';
+            const width = state.characterSize.width;
+            const height = state.characterSize.height;
+            interaction.hideOffset = interaction.hideEdge === 'right'
+                ? {
+                    x: state.behaviorLimits.maxX + width * 0.52,
+                    y: interaction.homeTarget.y,
+                }
+                : {
+                    x: interaction.homeTarget.x,
+                    y: state.behaviorLimits.maxY + height * 0.52,
+                };
+            interaction.hideUntil = now + randomBetween(2200, 3600);
+            state.mascot.classList.add('cat-mascot--pet-hiding');
+            setBehaviorState(state, 'sit', now);
+            state.walkSpeed = randomBetween(35, 50);
+        } else if (interaction.mode === 'watch') {
+            setBehaviorState(state, 'look-around', now);
+        } else {
+            if (interaction.mode === 'stalk') {
+                state.mascot.classList.add('cat-mascot--pet-stalking');
+            }
+            if (interaction.mode === 'play') {
+                interaction.playAt = now + randomBetween(500, 900);
+            }
+            setBehaviorState(state, 'walk', now);
+            state.walkSpeed = interaction.mode === 'stalk'
+                ? randomBetween(28, 42)
+                : randomBetween(44, 64);
+        }
+    }
+
+    function updateBannerInteraction(state, now) {
+        const interaction = state.interaction;
+        const point = interaction.pointer;
+        const distance = getBannerPointerDistance(state, point);
+        const isNear = distance <= 160;
+        const pointerIsRecent = point && now - interaction.lastMoveAt <= 3000;
+
+        if (
+            !interaction.mode
+            && point
+            && isNear
+            && pointerIsRecent
+            && !interaction.ignoreUntilMove
+        ) {
+            startBannerInteraction(state, point, now);
+        }
+
+        if (interaction.mode === 'ignore') {
+            if (now >= interaction.until) {
+                interaction.mode = null;
+            }
+            return false;
+        }
+
+        if (!interaction.mode) {
+            interaction.trackGaze = false;
+            return false;
+        }
+
+        if (interaction.mode === 'click') {
+            if (now >= interaction.until) {
+                finishBannerInteraction(state, now);
+                return false;
+            }
+            return true;
+        }
+
+        if (interaction.mode === 'return') {
+            if (
+                point
+                && isNear
+                && now - interaction.lastMoveAt <= 400
+                && !interaction.ignoreUntilMove
+            ) {
+                interaction.mode = null;
+                startBannerInteraction(state, point, now);
+                return interaction.mode !== 'ignore';
+            }
+            return true;
+        }
+
+        interaction.trackGaze = Boolean(point && isNear);
+        if (interaction.trackGaze) {
+            const horizontal = point.x - (state.bounds.left + state.bounds.width / 2);
+            const vertical = point.y - (state.bounds.top + state.bounds.height / 2);
+            state.petLookX = clamp(horizontal / (state.bounds.width * 1.5), -1, 1);
+            state.petLookY = clamp(vertical / (state.bounds.height * 1.5), -1, 1);
+            interaction.lastEngagedAt = now;
+            interaction.outOfRangeSince = 0;
+        } else if (!interaction.outOfRangeSince) {
+            interaction.outOfRangeSince = now;
+        }
+
+        const pointerLost = !point
+            || (interaction.outOfRangeSince && now - interaction.outOfRangeSince > 450)
+            || now - interaction.lastMoveAt > 3000
+            || now >= interaction.maxUntil;
+
+        if (pointerLost && interaction.mode !== 'hide' && interaction.mode !== 'pop-out') {
+            beginBannerReturn(state, now);
+            return interaction.mode === 'return';
+        }
+
+        if (interaction.mode === 'hide') {
+            if (now >= interaction.hideUntil) {
+                if (interaction.trackGaze && now - interaction.lastMoveAt <= 3000) {
+                    interaction.mode = 'pop-out';
+                    state.mascot.classList.remove('cat-mascot--pet-hiding');
+                    state.mascot.classList.add('cat-mascot--pet-pop-out');
+                    setBehaviorState(state, 'walk', now);
+                    state.walkSpeed = randomBetween(48, 62);
+                } else {
+                    beginBannerReturn(state, now);
+                }
+            }
+            return true;
+        }
+
+        if (interaction.mode === 'pop-out') {
+            return true;
+        }
+
+        if (interaction.mode === 'play' && now >= interaction.playAt) {
+            if (now >= state.scratchCooldownUntil) {
+                const centerX = state.bounds.left + state.bounds.width / 2;
+                const side = point && point.x < centerX ? 'left' : 'right';
+                state.scratchCooldownUntil = now + 1200;
+                interaction.mode = 'play-swat';
+                interaction.swatSide = side;
+                interaction.swatUntil = now + 950;
+                state.mascot.style.setProperty('--cat-swat-angle', side === 'left' ? '-28deg' : '28deg');
+                state.mascot.classList.remove('cat-mascot--pet-stalking');
+                state.mascot.classList.add(
+                    'cat-mascot--banner-pouncing',
+                    'cat-mascot--banner-swat',
+                    `cat-mascot--swatting-${side}`
+                );
+                setBehaviorState(state, 'sit', now);
+            } else {
+                interaction.mode = 'watch';
+                setBehaviorState(state, 'look-around', now);
+            }
+            return true;
+        }
+
+        if (interaction.mode === 'play-swat' && now >= interaction.swatUntil) {
+            state.mascot.classList.remove(
+                'cat-mascot--banner-pouncing',
+                'cat-mascot--banner-swat',
+                `cat-mascot--swatting-${interaction.swatSide}`
+            );
+            interaction.mode = 'watch';
+            interaction.maxUntil = now + randomBetween(1500, 2500);
+            setBehaviorState(state, 'look-around', now);
+        }
+
+        return ['watch', 'approach', 'stalk', 'play-swat'].includes(interaction.mode);
     }
 
     function initializeBannerBehavior(state) {
@@ -291,18 +601,25 @@ if (mascot) {
                 state.mascot.style.setProperty('--cat-tail-flick-duration', `${randomBetween(700, 1250)}ms`);
             }
             state.mascot.classList.add(state.petActionClass);
-            if (action === 'glance') {
+            if (action === 'glance' && !state.interaction.trackGaze) {
                 state.petLookX = randomBetween(-0.55, 0.55);
                 state.petLookY = randomBetween(-0.3, 0.3);
             }
             state.nextMicroActionAt = now + randomBetween(3200, 6500);
         }
 
-        if (state.behaviorState === 'look-around' && now >= state.nextLookAt) {
+        if (
+            state.behaviorState === 'look-around'
+            && !state.interaction.trackGaze
+            && now >= state.nextLookAt
+        ) {
             state.petLookX = randomBetween(-0.85, 0.85);
             state.petLookY = randomBetween(-0.45, 0.4);
             state.nextLookAt = now + randomBetween(550, 1050);
-        } else if (state.petActionClass !== 'cat-mascot--pet-glance') {
+        } else if (
+            !state.interaction.trackGaze
+            && state.petActionClass !== 'cat-mascot--pet-glance'
+        ) {
             state.petLookX = lerp(state.petLookX, 0, 0.035);
             state.petLookY = lerp(state.petLookY, 0, 0.035);
         }
@@ -315,6 +632,7 @@ if (mascot) {
 
         const delta = clamp(now - state.lastBehaviorFrameAt, 0, 50);
         state.lastBehaviorFrameAt = now;
+        const interactionControlsBehavior = updateBannerInteraction(state, now);
         if (reducedMotion.matches) {
             if (!['sit', 'lie-down', 'sleep'].includes(state.behaviorState)) {
                 setBehaviorState(state, 'sit', now);
@@ -323,48 +641,86 @@ if (mascot) {
             return;
         }
 
-        if (state.behaviorState === 'sit' && now >= state.behaviorUntil) {
-            const choice = Math.random();
-            setBehaviorState(
-                state,
-                choice < 0.25 ? 'walk'
-                    : choice < 0.46 ? 'look-around'
-                        : choice < 0.65 ? 'stretch'
-                            : 'lie-down',
-                now
-            );
-        } else if (state.behaviorState === 'walk') {
-            if (now >= state.nextMindChangeAt) {
-                if (Math.random() < 0.3) {
-                    state.walkTarget = chooseBannerTarget(state);
+        if (!interactionControlsBehavior) {
+            if (state.behaviorState === 'sit' && now >= state.behaviorUntil) {
+                const choice = Math.random();
+                setBehaviorState(
+                    state,
+                    choice < 0.25 ? 'walk'
+                        : choice < 0.46 ? 'look-around'
+                            : choice < 0.65 ? 'stretch'
+                                : 'lie-down',
+                    now
+                );
+            } else if (state.behaviorState === 'walk') {
+                if (now >= state.nextMindChangeAt) {
+                    if (Math.random() < 0.3) {
+                        state.walkTarget = chooseBannerTarget(state);
+                    }
+                    state.nextMindChangeAt = now + randomBetween(1400, 3600);
                 }
-                state.nextMindChangeAt = now + randomBetween(1400, 3600);
+                if (now >= state.behaviorUntil) {
+                    setBehaviorState(state, 'look-around', now);
+                }
+            } else if (state.behaviorState === 'look-around' && now >= state.behaviorUntil) {
+                setBehaviorState(state, Math.random() < 0.52 ? 'sit' : 'lie-down', now);
+            } else if (state.behaviorState === 'stretch' && now >= state.behaviorUntil) {
+                setBehaviorState(state, Math.random() < 0.38 ? 'walk' : 'sit', now);
+            } else if (state.behaviorState === 'lie-down') {
+                if (now >= state.sleepAt) {
+                    setBehaviorState(state, 'sleep', now);
+                } else if (now >= state.behaviorUntil) {
+                    setBehaviorState(state, Math.random() < 0.18 ? 'walk' : 'sit', now);
+                }
+            } else if (state.behaviorState === 'sleep' && now >= state.behaviorUntil) {
+                setBehaviorState(state, 'stretch', now);
             }
-            if (now >= state.behaviorUntil) {
-                setBehaviorState(state, 'look-around', now);
-            }
-        } else if (state.behaviorState === 'look-around' && now >= state.behaviorUntil) {
-            setBehaviorState(state, Math.random() < 0.52 ? 'sit' : 'lie-down', now);
-        } else if (state.behaviorState === 'stretch' && now >= state.behaviorUntil) {
-            setBehaviorState(state, Math.random() < 0.38 ? 'walk' : 'sit', now);
-        } else if (state.behaviorState === 'lie-down') {
-            if (now >= state.sleepAt) {
-                setBehaviorState(state, 'sleep', now);
-            } else if (now >= state.behaviorUntil) {
-                setBehaviorState(state, Math.random() < 0.18 ? 'walk' : 'sit', now);
-            }
-        } else if (state.behaviorState === 'sleep' && now >= state.behaviorUntil) {
-            setBehaviorState(state, 'stretch', now);
         }
 
-        const isWalking = state.behaviorState === 'walk' && state.walkTarget;
+        const interaction = state.interaction;
+        let target = null;
+        if (
+            ['approach', 'stalk', 'play'].includes(interaction.mode)
+            && interaction.pointer
+            && getBannerPointerDistance(state, interaction.pointer) <= 160
+        ) {
+            const clearance = interaction.mode === 'stalk'
+                ? state.characterSize.width * 0.72
+                : interaction.mode === 'play'
+                    ? state.characterSize.width * 0.18
+                    : state.characterSize.width * 0.42;
+            target = getBannerPointerTarget(state, interaction.pointer, clearance);
+            state.walkTarget = target;
+
+            if (
+                ['approach', 'stalk'].includes(interaction.mode)
+                && Math.hypot(
+                    target.x - state.behaviorPosition.x,
+                    target.y - state.behaviorPosition.y
+                ) < 5
+            ) {
+                interaction.mode = 'watch';
+                interaction.maxUntil = now + randomBetween(1800, 3000);
+                state.mascot.classList.remove('cat-mascot--pet-stalking');
+                setBehaviorState(state, 'look-around', now);
+            }
+        } else if (interaction.mode === 'hide') {
+            target = interaction.hideOffset;
+        } else if (interaction.mode === 'pop-out' || interaction.mode === 'return') {
+            target = interaction.homeTarget;
+        } else if (!interactionControlsBehavior && state.behaviorState === 'walk') {
+            target = state.walkTarget;
+        }
+
         let targetVelocity = { x: 0, y: 0 };
-        if (isWalking) {
-            const dx = state.walkTarget.x - state.behaviorPosition.x;
-            const dy = state.walkTarget.y - state.behaviorPosition.y;
+        if (target) {
+            const dx = target.x - state.behaviorPosition.x;
+            const dy = target.y - state.behaviorPosition.y;
             const distance = Math.hypot(dx, dy);
             if (distance < 3) {
-                state.walkTarget = chooseBannerTarget(state);
+                if (!interactionControlsBehavior && state.behaviorState === 'walk') {
+                    state.walkTarget = chooseBannerTarget(state);
+                }
             } else {
                 targetVelocity = {
                     x: (dx / distance) * state.walkSpeed,
@@ -379,7 +735,30 @@ if (mascot) {
         const acceleration = Math.min(1, delta / 420);
         state.behaviorVelocity.x = lerp(state.behaviorVelocity.x, targetVelocity.x, acceleration);
         state.behaviorVelocity.y = lerp(state.behaviorVelocity.y, targetVelocity.y, acceleration);
-        const limits = state.behaviorLimits;
+        const limits = { ...state.behaviorLimits };
+        if (
+            ['hide', 'pop-out'].includes(interaction.mode)
+            && interaction.hideOffset
+        ) {
+            limits.minX = Math.min(limits.minX, interaction.hideOffset.x);
+            limits.maxX = Math.max(limits.maxX, interaction.hideOffset.x);
+            limits.minY = Math.min(limits.minY, interaction.hideOffset.y);
+            limits.maxY = Math.max(limits.maxY, interaction.hideOffset.y);
+        } else if (
+            interaction.mode === 'return'
+            && interaction.hideOffset
+            && (
+                state.behaviorPosition.x < limits.minX
+                || state.behaviorPosition.x > limits.maxX
+                || state.behaviorPosition.y < limits.minY
+                || state.behaviorPosition.y > limits.maxY
+            )
+        ) {
+            limits.minX = Math.min(limits.minX, interaction.hideOffset.x);
+            limits.maxX = Math.max(limits.maxX, interaction.hideOffset.x);
+            limits.minY = Math.min(limits.minY, interaction.hideOffset.y);
+            limits.maxY = Math.max(limits.maxY, interaction.hideOffset.y);
+        }
         state.behaviorPosition.x = clamp(
             state.behaviorPosition.x + state.behaviorVelocity.x * delta / 1000,
             limits.minX,
@@ -398,6 +777,46 @@ if (mascot) {
             width: state.characterSize.width,
             height: state.characterSize.height,
         };
+
+        const distanceToHome = Math.hypot(
+            state.behaviorPosition.x - interaction.homeTarget.x,
+            state.behaviorPosition.y - interaction.homeTarget.y
+        );
+        if (interaction.mode === 'hide') {
+            const distanceToHide = Math.hypot(
+                state.behaviorPosition.x - interaction.hideOffset.x,
+                state.behaviorPosition.y - interaction.hideOffset.y
+            );
+            if (distanceToHide < 4 && now >= interaction.hideUntil) {
+                if (interaction.trackGaze && now - interaction.lastMoveAt <= 3000) {
+                    interaction.mode = 'pop-out';
+                    state.mascot.classList.remove('cat-mascot--pet-hiding');
+                    state.mascot.classList.add('cat-mascot--pet-pop-out');
+                    setBehaviorState(state, 'walk', now);
+                    state.walkSpeed = randomBetween(48, 62);
+                } else {
+                    beginBannerReturn(state, now);
+                }
+            }
+        } else if (
+            ['pop-out', 'return'].includes(interaction.mode)
+            && distanceToHome < 4
+            && Math.hypot(state.behaviorVelocity.x, state.behaviorVelocity.y) < 14
+        ) {
+            if (
+                interaction.mode === 'pop-out'
+                && interaction.trackGaze
+                && now - interaction.lastMoveAt <= 3000
+            ) {
+                interaction.mode = 'watch';
+                interaction.maxUntil = now + randomBetween(1500, 2500);
+                state.mascot.classList.remove('cat-mascot--pet-pop-out');
+                setBehaviorState(state, 'look-around', now);
+            } else {
+                finishBannerInteraction(state, now);
+            }
+        }
+
         updatePetDetails(state, now);
     }
 
@@ -479,6 +898,26 @@ if (mascot) {
             behaviorUntil: 0,
             behaviorPosition: { x: 0, y: 0 },
             behaviorVelocity: { x: 0, y: 0 },
+            interaction: {
+                mode: null,
+                pointer: null,
+                lastMoveAt: 0,
+                lastEngagedAt: 0,
+                startedAt: 0,
+                until: 0,
+                maxUntil: 0,
+                hideUntil: 0,
+                hideEdge: null,
+                hideOffset: null,
+                homeTarget: { x: 0, y: 0 },
+                resumeBehavior: null,
+                trackGaze: false,
+                outOfRangeSince: 0,
+                ignoreUntilMove: false,
+                playAt: 0,
+                swatUntil: 0,
+                swatSide: null,
+            },
             walkTarget: null,
             walkSpeed: 0,
             walkDuration: 0,
@@ -1039,13 +1478,13 @@ if (mascot) {
             if (event.pointerType !== 'touch' && !reducedMotion.matches) {
                 targetShell.classList.add('is-hovered');
             }
-        });
+        }, { passive: true });
 
         targetMascot.addEventListener('pointerleave', (event) => {
             if (event.pointerType !== 'touch') {
                 targetShell.classList.remove('is-hovered');
             }
-        });
+        }, { passive: true });
 
         targetMascot.addEventListener('pointerdown', (event) => {
             if (event.pointerType === 'touch' && !reducedMotion.matches) {
@@ -1055,12 +1494,20 @@ if (mascot) {
                     targetShell.classList.remove('is-hovered');
                 }, 900);
             }
-        });
+        }, { passive: true });
 
         targetMascot.addEventListener('click', () => {
             if (state.behaviorMode === 'banner-playful') {
+                if (!['click', 'return'].includes(state.interaction.mode)) {
+                    state.interaction.resumeBehavior = state.behaviorState === 'walk'
+                        ? 'sit'
+                        : state.behaviorState;
+                }
+                state.interaction.mode = 'click';
+                state.interaction.trackGaze = false;
+                state.interaction.until = performance.now() + 1200;
+                clearBannerInteractionClasses(state);
                 setBehaviorState(state, 'sit');
-                state.behaviorUntil = performance.now() + 1800;
             }
             playClickReaction(targetMascot);
         });
@@ -1187,6 +1634,7 @@ if (mascot) {
             y: event.clientY,
             type: event.pointerType,
         };
+        const now = performance.now();
         if (event.pointerType === 'touch') {
             touchPointerIsDown = true;
             touchReturnAt = 0;
@@ -1196,6 +1644,21 @@ if (mascot) {
             state.focusPoint = null;
             clearAmbientGlance(state);
             triggerScratch(state, pointerPoint);
+            if (state.behaviorMode === 'banner-playful') {
+                const interaction = state.interaction;
+                const moved = !interaction.pointer
+                    || Math.hypot(
+                        pointerPoint.x - interaction.pointer.x,
+                        pointerPoint.y - interaction.pointer.y
+                    ) > 3;
+                interaction.pointer = { ...pointerPoint };
+                if (moved) {
+                    interaction.lastMoveAt = now;
+                    interaction.ignoreUntilMove = false;
+                } else if (event.type === 'pointerdown') {
+                    interaction.lastMoveAt = now;
+                }
+            }
         });
         recordActivity();
         ensureTrackingFrame();
@@ -1224,6 +1687,10 @@ if (mascot) {
 
         pointerPoint = null;
         trackingStates.forEach((state) => {
+            if (state.behaviorMode === 'banner-playful') {
+                state.interaction.pointer = null;
+                state.interaction.outOfRangeSince = performance.now();
+            }
             scheduleAmbientGlance(state);
         });
         ensureTrackingFrame();
