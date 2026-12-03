@@ -1,6 +1,4 @@
 <x-guest-layout>
-    <x-auth-session-status class="mb-4" :status="session('status')" />
-
     <div class="mb-6 text-center">
         <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-plum-100 text-plum-700" aria-hidden="true">
             <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">

@@ -274,6 +274,7 @@ class EmailVerificationTest extends TestCase
 
         $this->get(route('verification.notice'))
             ->assertSee('A new verification code has been sent.')
+            ->assertDontSee('verification-code-sent')
             ->assertSee('Resend available in')
             ->assertSee('03:00');
     }
