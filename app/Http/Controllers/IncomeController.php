@@ -2,14 +2,36 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\ReportingPeriod;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class IncomeController extends Controller
 {
-    public function index()
+    public function create()
     {
-        $incomes = auth()->user()->incomes()->latest('income_date')->get();
-        return view('incomes', compact('incomes'));
+        return view('incomes');
+    }
+
+    public function index(Request $request, ReportingPeriod $periods)
+    {
+        $period = $request->validate([
+            'period' => ['sometimes', 'string', Rule::in(array_keys($periods->options()))],
+        ])['period'] ?? 'monthly';
+        $range = $periods->bounds($period);
+        $incomes = $request->user()->incomes()
+            ->whereBetween('income_date', [$range['start'], $range['end']])
+            ->orderByDesc('income_date')
+            ->get();
+        $total = $incomes->sum('amount');
+
+        return view('income-list', [
+            'incomes' => $incomes,
+            'total' => $total,
+            'period' => $period,
+            'periodOptions' => $periods->options(),
+            'range' => $range,
+        ]);
     }
 
     public function store(Request $request)
@@ -22,7 +44,7 @@ class IncomeController extends Controller
 
         auth()->user()->incomes()->create($data);
 
-        return redirect('/incomes')->with('success', 'Income added.');
+        return redirect()->route('incomes.create')->with('success', 'Income added.');
     }
 
     public function edit($id)
@@ -41,13 +63,13 @@ class IncomeController extends Controller
 
         auth()->user()->incomes()->findOrFail($id)->update($data);
 
-        return redirect('/incomes')->with('success', 'Income updated.');
+        return redirect()->route('incomes.create')->with('success', 'Income updated.');
     }
 
     public function destroy($id)
     {
         auth()->user()->incomes()->findOrFail($id)->delete();
 
-        return redirect('/incomes')->with('success', 'Income deleted.');
+        return redirect()->route('incomes.index')->with('success', 'Income deleted.');
     }
 }

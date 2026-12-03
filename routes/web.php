@@ -3,6 +3,7 @@
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\IncomeController;
 use App\Http\Controllers\MonthlyMoneyController;
+use App\Http\Controllers\PrintPreviewController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SavingController;
 use Illuminate\Http\Request;
@@ -43,17 +44,21 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('/expenses', [ExpenseController::class, 'index']);
-    Route::post('/expenses', [ExpenseController::class, 'store']);
-    Route::get('/expenses/{id}/edit', [ExpenseController::class, 'edit']);
-    Route::put('/expenses/{id}', [ExpenseController::class, 'update']);
-    Route::delete('/expenses/{id}', [ExpenseController::class, 'destroy']);
+    Route::get('/print-preview', PrintPreviewController::class)->name('print.preview');
 
-    Route::get('/incomes', [IncomeController::class, 'index']);
-    Route::post('/incomes', [IncomeController::class, 'store']);
-    Route::get('/incomes/{id}/edit', [IncomeController::class, 'edit']);
-    Route::put('/incomes/{id}', [IncomeController::class, 'update']);
-    Route::delete('/incomes/{id}', [IncomeController::class, 'destroy']);
+    Route::get('/expenses', [ExpenseController::class, 'create'])->name('expenses.create');
+    Route::get('/expenses/list', [ExpenseController::class, 'index'])->name('expenses.index');
+    Route::post('/expenses', [ExpenseController::class, 'store'])->name('expenses.store');
+    Route::get('/expenses/{id}/edit', [ExpenseController::class, 'edit'])->name('expenses.edit');
+    Route::put('/expenses/{id}', [ExpenseController::class, 'update'])->name('expenses.update');
+    Route::delete('/expenses/{id}', [ExpenseController::class, 'destroy'])->name('expenses.destroy');
+
+    Route::get('/incomes', [IncomeController::class, 'create'])->name('incomes.create');
+    Route::get('/incomes/list', [IncomeController::class, 'index'])->name('incomes.index');
+    Route::post('/incomes', [IncomeController::class, 'store'])->name('incomes.store');
+    Route::get('/incomes/{id}/edit', [IncomeController::class, 'edit'])->name('incomes.edit');
+    Route::put('/incomes/{id}', [IncomeController::class, 'update'])->name('incomes.update');
+    Route::delete('/incomes/{id}', [IncomeController::class, 'destroy'])->name('incomes.destroy');
 
     Route::get('/savings', [SavingController::class, 'index']);
     Route::post('/savings', [SavingController::class, 'store']);

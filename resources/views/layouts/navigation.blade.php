@@ -20,7 +20,7 @@
         ],
         [
             'label' => 'View Expenses',
-            'href' => '/expenses',
+            'href' => route('expenses.index'),
             'active' => request()->is('expenses*'),
             'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />',
         ],
@@ -32,7 +32,7 @@
         ],
         [
             'label' => 'View Income',
-            'href' => '/incomes',
+            'href' => route('incomes.index'),
             'active' => request()->is('incomes*'),
             'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />',
         ],
@@ -104,13 +104,7 @@
     </a>
 
     <div class="flex items-center gap-2">
-        <a href="/monthly-money"
-           title="Set Monthly Money"
-           class="w-8 h-8 rounded-full bg-white border border-plum-200 flex items-center justify-center text-plum-600">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-            </svg>
-        </a>
+        <x-print-menu />
 
         <x-dropdown align="right" width="48">
             <x-slot name="trigger">

@@ -2,14 +2,36 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\ReportingPeriod;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ExpenseController extends Controller
 {
-    public function index()
+    public function create()
     {
-        $expenses = auth()->user()->expenses()->latest('expense_date')->get();
-        return view('expenses', compact('expenses'));
+        return view('expenses');
+    }
+
+    public function index(Request $request, ReportingPeriod $periods)
+    {
+        $period = $request->validate([
+            'period' => ['sometimes', 'string', Rule::in(array_keys($periods->options()))],
+        ])['period'] ?? 'monthly';
+        $range = $periods->bounds($period);
+        $expenses = $request->user()->expenses()
+            ->whereBetween('expense_date', [$range['start'], $range['end']])
+            ->orderByDesc('expense_date')
+            ->get();
+        $total = $expenses->sum('amount');
+
+        return view('expense-list', [
+            'expenses' => $expenses,
+            'total' => $total,
+            'period' => $period,
+            'periodOptions' => $periods->options(),
+            'range' => $range,
+        ]);
     }
 
     public function store(Request $request)
@@ -22,7 +44,7 @@ class ExpenseController extends Controller
 
         auth()->user()->expenses()->create($data);
 
-        return redirect('/expenses')->with('success', 'Expense added.');
+        return redirect()->route('expenses.create')->with('success', 'Expense added.');
     }
 
     public function edit($id)
@@ -41,13 +63,13 @@ class ExpenseController extends Controller
 
         auth()->user()->expenses()->findOrFail($id)->update($data);
 
-        return redirect('/expenses')->with('success', 'Expense updated.');
+        return redirect()->route('expenses.create')->with('success', 'Expense updated.');
     }
 
     public function destroy($id)
     {
         auth()->user()->expenses()->findOrFail($id)->delete();
 
-        return redirect('/expenses')->with('success', 'Expense deleted.');
+        return redirect()->route('expenses.index')->with('success', 'Expense deleted.');
     }
 }
