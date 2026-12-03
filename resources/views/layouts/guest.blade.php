@@ -7,12 +7,17 @@
 
         <title>{{ config('app.name', 'Coinfused') }}</title>
 
+        <x-theme-bootstrap />
+
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=figtree:400,500,600|plus-jakarta-sans:400,500,600,700,800&display=swap" rel="stylesheet" />
 
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="font-sans text-plum-900 antialiased">
+        <div class="fixed right-4 top-4 z-50 print:hidden">
+            <x-theme-toggle />
+        </div>
         <div class="min-h-screen flex flex-col justify-center items-center px-4 py-8 bg-gradient-to-br from-[#FAF7FF] via-[#F2EAFF] to-[#E9DBFE]">
             <div class="text-center">
                 <a href="/" class="inline-flex flex-col items-center">
