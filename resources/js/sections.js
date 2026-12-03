@@ -2,6 +2,7 @@ const viewport = document.querySelector('[data-section-viewport]');
 const track = document.querySelector('[data-section-track]');
 const sections = [...document.querySelectorAll('[data-landing-section]')];
 const sectionLinks = [...document.querySelectorAll('a[href^="#"]')];
+const revealTargets = document.querySelectorAll('[data-landing-reveal]');
 
 if (viewport && track && sections.length > 0) {
     const root = document.documentElement;
@@ -64,7 +65,7 @@ if (viewport && track && sections.length > 0) {
 
     function updateHash() {
         const nextUrl = `${window.location.pathname}${window.location.search}#${sections[currentIndex].id}`;
-        window.history.replaceState(window.history.state, '', nextUrl);
+        window.history.pushState({ ...(window.history.state || {}), landingSection: sections[currentIndex].id }, '', nextUrl);
     }
 
     function resetReveal(section) {
@@ -113,14 +114,23 @@ if (viewport && track && sections.length > 0) {
     }
 
     // goTo is the only section-changing path for gestures and navigation.
-    function goTo(index) {
-        if (isAnimating) {
-            return;
-        }
-
+    function goTo(index, { updateHistory = true } = {}) {
         const nextIndex = Math.max(0, Math.min(sections.length - 1, index));
         if (nextIndex === currentIndex) {
             return;
+        }
+
+        // Interrupt any in-flight transition cleanly so rapid navigation and
+        // browser history changes cannot leave the track between sections.
+        if (isAnimating) {
+            window.clearTimeout(transitionFallback);
+            window.clearTimeout(transitionCooldownTimer);
+            isAnimating = false;
+            transitionSettled = false;
+            outgoingSection?.classList.remove('is-leaving');
+            sections.forEach((section) => section.classList.remove('is-entering', 'is-leaving'));
+            sections[currentIndex].classList.add('is-current');
+            outgoingSection = null;
         }
 
         outgoingSection = sections[currentIndex];
@@ -135,12 +145,17 @@ if (viewport && track && sections.length > 0) {
         incomingSection.classList.remove('is-leaving');
         incomingSection.classList.add('is-entering');
         updateNavigation();
-        updateHash();
+        if (updateHistory) {
+            updateHash();
+        }
         updateCatMood();
 
         requestAnimationFrame(() => {
             incomingSection.classList.remove('is-entering');
             incomingSection.classList.add('is-current');
+            // Reveal content as the track begins moving, so a slow or
+            // interrupted transition never presents an empty section.
+            revealSection(incomingSection);
             setTrackPosition(true);
         });
 
@@ -311,6 +326,7 @@ if (viewport && track && sections.length > 0) {
         outgoingSection = null;
         setSection(currentIndex);
         setTrackPosition(false);
+        revealSection(sections[currentIndex]);
     }
 
     window.addEventListener('resize', handleResize, { passive: true });
@@ -338,17 +354,23 @@ if (viewport && track && sections.length > 0) {
         goTo(sectionIndex);
     });
 
-    window.addEventListener('hashchange', () => {
+    function syncSectionFromLocation() {
         const hashIndex = indexForHash();
         if (hashIndex >= 0) {
-            goTo(hashIndex);
+            goTo(hashIndex, { updateHistory: false });
         }
-    });
+    }
+
+    window.addEventListener('hashchange', syncSectionFromLocation);
+    window.addEventListener('popstate', syncSectionFromLocation);
 
     currentIndex = Math.max(0, indexForHash());
     handleResize();
     updateNavigation();
     document.documentElement.classList.remove('no-js');
+    if (revealTargets.length > 0) {
+        document.body.classList.add('landing-effects-enabled');
+    }
     revealSection(sections[currentIndex]);
     updateCatMood();
 

@@ -25,10 +25,6 @@ if (sectionMotionTargets.length > 0 && 'IntersectionObserver' in window) {
     });
 }
 
-if (revealTargets.length > 0) {
-    document.body.classList.add('landing-effects-enabled');
-}
-
 const reportMonths = document.querySelectorAll('[data-report-month]');
 const currentMonthLabel = document.querySelector('[data-current-month]');
 
