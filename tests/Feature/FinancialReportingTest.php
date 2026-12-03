@@ -108,6 +108,54 @@ class FinancialReportingTest extends TestCase
             ->assertSee('540.00');
     }
 
+    public function test_weekly_money_summary_prorates_monthly_money_within_a_single_month(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-10 12:00:00', config('app.timezone')));
+        $user = User::factory()->create();
+        $user->monthlyMoney()->create(['month' => '2026-12-01', 'amount' => 310]);
+
+        $response = $this->actingAs($user)->get('/print-preview?category=summary&period=weekly');
+
+        $response->assertOk()
+            ->assertSee('Prorated monthly money')
+            ->assertSee('based on the number of days in that month covered by this report period')
+            ->assertSee('40.00')
+            ->assertDontSee('Monthly money set');
+        $this->assertEquals(40, $response->viewData('summary')['monthlyMoney']);
+    }
+
+    public function test_weekly_money_summary_prorates_each_month_when_the_week_crosses_a_boundary(): void
+    {
+        $user = User::factory()->create();
+        $otherUser = User::factory()->create();
+        $user->monthlyMoney()->create(['month' => '2026-11-01', 'amount' => 300]);
+        $user->monthlyMoney()->create(['month' => '2026-12-01', 'amount' => 310]);
+        $otherUser->monthlyMoney()->create(['month' => '2026-12-01', 'amount' => 3100]);
+
+        $response = $this->actingAs($user)->get('/print-preview?category=summary&period=weekly');
+
+        // The report spans Nov 30 (1/30 of November) and Dec 1–3 (3/31 of December).
+        $response->assertOk()
+            ->assertSee('Prorated monthly money')
+            ->assertSee('40.00')
+            ->assertDontSee('Monthly money set');
+        $this->assertEquals(40, $response->viewData('summary')['monthlyMoney']);
+    }
+
+    public function test_monthly_money_summary_keeps_the_full_monthly_amount_and_label(): void
+    {
+        $user = User::factory()->create();
+        $user->monthlyMoney()->create(['month' => '2026-12-01', 'amount' => 500]);
+
+        $response = $this->actingAs($user)->get('/print-preview?category=summary&period=monthly');
+
+        $response->assertOk()
+            ->assertSee('Monthly money set')
+            ->assertSee('500.00')
+            ->assertDontSee('Prorated monthly money');
+        $this->assertEquals(500, $response->viewData('summary')['monthlyMoney']);
+    }
+
     public function test_shared_header_print_menu_has_three_report_categories(): void
     {
         $user = User::factory()->create();
