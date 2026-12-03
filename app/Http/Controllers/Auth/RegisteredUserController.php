@@ -42,7 +42,13 @@ class RegisteredUserController extends Controller
             'password' => Hash::make($request->password),
         ]);
 
-        event(new Registered($user));
+        try {
+            event(new Registered($user));
+        } catch (ValidationException $exception) {
+            Auth::login($user);
+
+            return redirect()->route('verification.notice')->withErrors($exception->errors());
+        }
 
         Auth::login($user);
 

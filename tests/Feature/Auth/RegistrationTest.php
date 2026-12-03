@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
+use RuntimeException;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
@@ -28,6 +29,7 @@ class RegistrationTest extends TestCase
 
         $limiterKey = 'email-verification:send:'.hash('sha256', 'test@example.com');
         RateLimiter::clear($limiterKey);
+        RateLimiter::clear('email-verification:cooldown:'.hash('sha256', 'test@example.com'));
 
         $response = $this->post('/register', [
             'name' => 'Test User',
@@ -55,5 +57,32 @@ class RegistrationTest extends TestCase
         $this->assertMatchesRegularExpression('/\A\d{6}\z/', $sentCode);
         $this->assertTrue(Hash::check($sentCode, $verificationCode->code_hash));
         $response->assertRedirect(route('verification.notice', absolute: false));
+
+        $this->get(route('verification.notice'))->assertOk();
+        Mail::assertSent(EmailVerificationCodeMail::class, 1);
+    }
+
+    public function test_failed_verification_email_keeps_user_on_verification_page_with_error(): void
+    {
+        $limiterKey = 'email-verification:send:'.hash('sha256', 'test@example.com');
+        RateLimiter::clear($limiterKey);
+        RateLimiter::clear('email-verification:cooldown:'.hash('sha256', 'test@example.com'));
+        Mail::shouldReceive('to')->once()->andThrow(new RuntimeException('SMTP unavailable'));
+
+        $response = $this->post('/register', [
+            'name' => 'Test User',
+            'email' => 'test@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ]);
+
+        $user = User::query()->where('email', 'test@example.com')->firstOrFail();
+
+        $this->assertAuthenticatedAs($user);
+        $response->assertRedirect(route('verification.notice', absolute: false))
+            ->assertSessionHasErrors([
+                'resend' => 'We could not send the verification email. Check the Gmail SMTP settings and try again.',
+            ])
+            ->assertSessionMissing('status');
     }
 }

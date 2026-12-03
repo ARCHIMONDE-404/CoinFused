@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use LogicException;
+use RuntimeException;
 use Tests\TestCase;
 
 class EmailVerificationTest extends TestCase
@@ -18,13 +19,105 @@ class EmailVerificationTest extends TestCase
 
     public function test_verification_screen_can_be_rendered_for_an_unverified_user(): void
     {
+        Mail::fake();
         $user = User::factory()->unverified()->create();
+        $this->clearRateLimitsFor($user);
 
         $response = $this->actingAs($user)->get(route('verification.notice'));
 
         $response->assertOk()
             ->assertSee('6-digit code')
             ->assertSee($user->email);
+        $response->assertSee('Resend available in');
+
+        Mail::assertSent(EmailVerificationCodeMail::class, fn (EmailVerificationCodeMail $mail): bool => $mail->hasTo($user->email));
+        $this->assertDatabaseHas('email_verification_codes', ['user_id' => $user->id]);
+    }
+
+    public function test_reloading_verification_page_does_not_resend_an_active_code(): void
+    {
+        Mail::fake();
+        $user = User::factory()->unverified()->create();
+        $this->clearRateLimitsFor($user);
+
+        $this->actingAs($user)->get(route('verification.notice'))->assertOk();
+        $this->get(route('verification.notice'))->assertOk();
+
+        Mail::assertSent(EmailVerificationCodeMail::class, 1);
+    }
+
+    public function test_automatic_delivery_failure_is_shown_on_verification_page(): void
+    {
+        $user = User::factory()->unverified()->create();
+        $this->clearRateLimitsFor($user);
+        Mail::shouldReceive('to')->once()->with($user)->andThrow(new RuntimeException('SMTP unavailable'));
+
+        $response = $this->actingAs($user)->get(route('verification.notice'));
+
+        $response->assertOk()
+            ->assertSee('We could not send the verification email. Check the Gmail SMTP settings and try again.')
+            ->assertDontSee('A new verification code has been sent.');
+        $this->assertSame(0, RateLimiter::availableIn('email-verification:cooldown:'.hash('sha256', strtolower($user->email))));
+    }
+
+    public function test_multiple_existing_users_receive_and_verify_their_own_codes(): void
+    {
+        Mail::fake();
+        $firstUser = User::factory()->unverified()->create();
+        $secondUser = User::factory()->unverified()->create();
+        $this->clearRateLimitsFor($firstUser);
+        $this->clearRateLimitsFor($secondUser);
+
+        $this->actingAs($firstUser)->get(route('verification.notice'))->assertOk();
+        $this->actingAs($secondUser)->get(route('verification.notice'))->assertOk();
+
+        Mail::assertSent(EmailVerificationCodeMail::class, fn (EmailVerificationCodeMail $mail): bool => $mail->hasTo($firstUser->email));
+        Mail::assertSent(EmailVerificationCodeMail::class, fn (EmailVerificationCodeMail $mail): bool => $mail->hasTo($secondUser->email));
+        $this->assertDatabaseHas('email_verification_codes', ['user_id' => $firstUser->id]);
+        $this->assertDatabaseHas('email_verification_codes', ['user_id' => $secondUser->id]);
+
+        $firstCode = $this->currentCodeFor($firstUser);
+        $secondCode = $this->currentCodeFor($secondUser);
+
+        $this->actingAs($firstUser)
+            ->post(route('verification.verify'), ['code' => $firstCode])
+            ->assertRedirect(route('dashboard', absolute: false));
+        $this->assertNotNull($firstUser->fresh()->email_verified_at);
+
+        $this->actingAs($secondUser)
+            ->post(route('verification.verify'), ['code' => $secondCode])
+            ->assertRedirect(route('dashboard', absolute: false));
+        $this->assertNotNull($secondUser->fresh()->email_verified_at);
+    }
+
+    public function test_another_users_code_cannot_verify_the_authenticated_account(): void
+    {
+        $firstUser = User::factory()->unverified()->create();
+        $secondUser = User::factory()->unverified()->create();
+
+        $firstUser->emailVerificationCode()->create([
+            'code_hash' => Hash::make('111111'),
+            'expires_at' => now()->addMinutes(10),
+            'attempts' => 0,
+        ]);
+        $secondUser->emailVerificationCode()->create([
+            'code_hash' => Hash::make('222222'),
+            'expires_at' => now()->addMinutes(10),
+            'attempts' => 0,
+        ]);
+
+        $this->actingAs($secondUser)
+            ->post(route('verification.verify'), ['code' => '111111'])
+            ->assertSessionHasErrors(['code' => 'The verification code is incorrect.']);
+
+        $this->assertNull($secondUser->fresh()->email_verified_at);
+        $this->assertNull($firstUser->fresh()->email_verified_at);
+
+        $this->actingAs($secondUser)
+            ->post(route('verification.verify'), ['code' => '222222'])
+            ->assertRedirect(route('dashboard', absolute: false));
+        $this->assertNotNull($secondUser->fresh()->email_verified_at);
+        $this->assertNull($firstUser->fresh()->email_verified_at);
     }
 
     public function test_valid_code_verifies_the_email_and_invalidates_the_code(): void
@@ -106,6 +199,7 @@ class EmailVerificationTest extends TestCase
         $user = User::factory()->unverified()->create();
         $this->sendCodeTo($user);
         $oldCode = $this->currentCodeFor($user);
+        $this->travel(181)->seconds();
 
         $response = $this->from(route('verification.notice'))
             ->actingAs($user)
@@ -138,6 +232,52 @@ class EmailVerificationTest extends TestCase
         $this->assertNotNull($user->fresh()->email_verified_at);
     }
 
+    public function test_failed_resend_shows_an_error_without_success_status(): void
+    {
+        $user = User::factory()->unverified()->create();
+        RateLimiter::clear('email-verification:send:'.hash('sha256', strtolower($user->email)));
+        Mail::shouldReceive('to')->once()->with($user)->andThrow(new RuntimeException('SMTP unavailable'));
+
+        $response = $this->from(route('verification.notice'))
+            ->actingAs($user)
+            ->post(route('verification.send'));
+
+        $response->assertRedirect(route('verification.notice', absolute: false))
+            ->assertSessionHasErrors([
+                'resend' => 'We could not send the verification email. Check the Gmail SMTP settings and try again.',
+            ])
+            ->assertSessionMissing('status');
+        $this->assertSame(0, RateLimiter::availableIn('email-verification:cooldown:'.hash('sha256', strtolower($user->email))));
+    }
+
+    public function test_resend_is_blocked_until_three_minute_cooldown_expires(): void
+    {
+        Mail::fake();
+        $user = User::factory()->unverified()->create();
+        $this->clearRateLimitsFor($user);
+        $user->sendEmailVerificationNotification();
+
+        $this->from(route('verification.notice'))
+            ->actingAs($user)
+            ->post(route('verification.send'))
+            ->assertSessionHasErrors(['resend' => 'Please wait for the countdown before requesting another verification code.'])
+            ->assertSessionMissing('status');
+        Mail::assertSent(EmailVerificationCodeMail::class, 1);
+
+        $this->travel(181)->seconds();
+
+        $this->from(route('verification.notice'))
+            ->actingAs($user)
+            ->post(route('verification.send'))
+            ->assertSessionHas('status', 'verification-code-sent');
+        Mail::assertSent(EmailVerificationCodeMail::class, 2);
+
+        $this->get(route('verification.notice'))
+            ->assertSee('A new verification code has been sent.')
+            ->assertSee('Resend available in')
+            ->assertSee('03:00');
+    }
+
     public function test_verification_code_resends_are_limited_to_five_per_hour(): void
     {
         Mail::fake();
@@ -145,6 +285,7 @@ class EmailVerificationTest extends TestCase
         $this->sendCodeTo($user);
 
         for ($send = 0; $send < 4; $send++) {
+            $this->travel(181)->seconds();
             $response = $this->from(route('verification.notice'))
                 ->actingAs($user)
                 ->post(route('verification.send'));
@@ -153,6 +294,7 @@ class EmailVerificationTest extends TestCase
                 ->assertSessionHas('status', 'verification-code-sent');
         }
 
+        $this->travel(181)->seconds();
         $response = $this->from(route('verification.notice'))
             ->actingAs($user)
             ->post(route('verification.send'));
@@ -190,10 +332,16 @@ class EmailVerificationTest extends TestCase
 
     private function sendCodeTo(User $user): void
     {
-        $limiterKey = 'email-verification:send:'.hash('sha256', strtolower($user->email));
-        RateLimiter::clear($limiterKey);
+        $this->clearRateLimitsFor($user);
 
         $user->sendEmailVerificationNotification();
+    }
+
+    private function clearRateLimitsFor(User $user): void
+    {
+        $emailHash = hash('sha256', strtolower($user->email));
+        RateLimiter::clear('email-verification:send:'.$emailHash);
+        RateLimiter::clear('email-verification:cooldown:'.$emailHash);
     }
 
     private function currentCodeFor(User $user): string
