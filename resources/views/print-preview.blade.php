@@ -66,7 +66,7 @@
                 </div>
             @else
                 <dl class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div class="rounded-2xl bg-plum-50 p-4"><dt class="text-sm font-medium text-plum-600">Monthly money set</dt><dd class="mt-1 text-xl font-extrabold text-plum-900">&#8369;{{ number_format($summary['monthlyMoney'], 2) }}</dd></div>
+                    <div class="rounded-2xl bg-plum-50 p-4"><dt class="text-sm font-medium text-plum-600">{{ $monthlyMoneyLabel }}</dt><dd class="mt-1 text-xl font-extrabold text-plum-900">&#8369;{{ number_format($summary['monthlyMoney'], 2) }}</dd>@if ($monthlyMoneyExplanation)<p class="mt-1 text-xs text-plum-500">{{ $monthlyMoneyExplanation }}</p>@endif</div>
                     <div class="rounded-2xl bg-emerald-50 p-4"><dt class="text-sm font-medium text-emerald-700">Total income</dt><dd class="mt-1 text-xl font-extrabold text-emerald-800">+&#8369;{{ number_format($summary['totalIncome'], 2) }}</dd></div>
                     <div class="rounded-2xl bg-rose-50 p-4"><dt class="text-sm font-medium text-rose-700">Total expenses</dt><dd class="mt-1 text-xl font-extrabold text-rose-700">&#8369;{{ number_format($summary['totalExpenses'], 2) }}</dd></div>
                     <div class="rounded-2xl bg-amber-50 p-4"><dt class="text-sm font-medium text-amber-700">Net savings</dt><dd class="mt-1 text-xl font-extrabold text-amber-800">&#8369;{{ number_format($summary['netSavings'], 2) }}</dd></div>

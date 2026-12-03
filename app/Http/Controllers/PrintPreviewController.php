@@ -49,9 +49,22 @@ class PrintPreviewController extends Controller
         $rangeEndMonth = CarbonImmutable::parse($range['end'], config('app.timezone'))
             ->startOfMonth()
             ->toDateString();
-        $monthlyMoney = $user->monthlyMoney()
+        $monthlyMoneyRecords = $user->monthlyMoney()
             ->whereBetween('month', [$rangeStartMonth, $rangeEndMonth])
-            ->sum('amount');
+            ->get();
+        $monthlyMoney = $monthlyMoneyRecords->sum(function ($record) use ($period, $range) {
+            if ($period === 'monthly') {
+                return (float) $record->amount;
+            }
+
+            $monthStart = CarbonImmutable::parse($record->month, config('app.timezone'))->startOfMonth()->startOfDay();
+            $monthEnd = $monthStart->endOfMonth()->startOfDay();
+            $overlapStart = max($monthStart, CarbonImmutable::parse($range['start'], config('app.timezone'))->startOfDay());
+            $overlapEnd = min($monthEnd, CarbonImmutable::parse($range['end'], config('app.timezone'))->startOfDay());
+            $overlapDays = $overlapStart->diffInDays($overlapEnd) + 1;
+
+            return (float) $record->amount * $overlapDays / $monthStart->daysInMonth;
+        });
         $available = $monthlyMoney + $totalIncome;
         $remaining = $available - $totalExpenses - $netSavings;
 
@@ -73,6 +86,10 @@ class PrintPreviewController extends Controller
             'incomes' => $incomes,
             'expenses' => $expenses,
             'summary' => $summary,
+            'monthlyMoneyLabel' => $period === 'monthly' ? 'Monthly money set' : 'Prorated monthly money',
+            'monthlyMoneyExplanation' => $period === 'monthly'
+                ? null
+                : 'Calculated from each month’s budget based on the number of days in that month covered by this report period.',
             'totalIncome' => $totalIncome,
             'totalExpenses' => $totalExpenses,
         ]);
