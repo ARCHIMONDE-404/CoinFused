@@ -369,7 +369,12 @@
                 <aside class="landing-step-mock" data-step-mock data-landing-reveal aria-label="Sample Coinfused app preview" aria-live="polite" aria-atomic="true">
                     <div class="mock-window">
                         <div class="mock-window-top">
-                            <span class="mock-window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                            <div class="mock-window-dots" role="group" aria-label="How it works steps">
+                                <button type="button" data-landing-indicator="0" class="is-active" aria-label="Step 1: Create an account" aria-pressed="true"></button>
+                                <button type="button" data-landing-indicator="1" aria-label="Step 2: Add a transaction" aria-pressed="false"></button>
+                                <button type="button" data-landing-indicator="2" aria-label="Step 3: See your month at a glance" aria-pressed="false"></button>
+                                <button type="button" data-landing-indicator="3" aria-label="Step 4: Reach your savings goal" aria-pressed="false"></button>
+                            </div>
                             <span class="mock-window-brand">Coinfused <span aria-hidden="true">✦</span></span>
                         </div>
                         <div class="mock-window-content">

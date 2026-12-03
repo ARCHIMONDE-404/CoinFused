@@ -888,14 +888,20 @@
     gap: 5px;
 }
 
-.mock-window-dots i {
+.mock-window-dots button {
+    display: block;
     width: 7px;
     height: 7px;
+    flex: 0 0 7px;
     border-radius: 50%;
     background: #d7c9ee;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    transition: background-color 250ms ease;
 }
 
-.mock-window-dots i:first-child {
+.mock-window-dots button.is-active {
     background: #efc66c;
 }
 
@@ -1091,6 +1097,7 @@
     .landing-step,
     .landing-step-number,
     .landing-step-arrow,
+    .mock-window-dots button,
     .mascot-mood-button,
     .demo-type-option span,
     .demo-add-button,
@@ -2641,9 +2648,10 @@ textarea {
         padding: 0 9px;
     }
 
-    .mock-window-dots i {
+    .mock-window-dots button {
         width: 5px;
         height: 5px;
+        flex-basis: 5px;
     }
 
     .mock-window-brand {

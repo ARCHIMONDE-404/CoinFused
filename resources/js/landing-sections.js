@@ -1,5 +1,6 @@
 const revealTargets = document.querySelectorAll('[data-landing-reveal]');
 const stepButtons = [...document.querySelectorAll('[data-landing-step]')];
+const stepIndicators = [...document.querySelectorAll('[data-landing-indicator]')];
 const stepMock = document.querySelector('[data-step-mock]');
 
 const sectionMotionTargets = [...document.querySelectorAll('[data-landing-section]')];
@@ -108,6 +109,12 @@ if (stepButtons.length > 0 && stepMock) {
             }
         });
 
+        stepIndicators.forEach((indicator, indicatorIndex) => {
+            const isActive = indicatorIndex === index;
+            indicator.classList.toggle('is-active', isActive);
+            indicator.setAttribute('aria-pressed', String(isActive));
+        });
+
         const content = mockContent[index];
         stepMock.dataset.activeStep = String(index);
         stepMock.querySelector('[data-mock-label]').textContent = content.label;
@@ -124,6 +131,10 @@ if (stepButtons.length > 0 && stepMock) {
 
     stepButtons.forEach((button) => {
         button.addEventListener('click', () => activateStep(Number(button.dataset.landingStep)));
+    });
+
+    stepIndicators.forEach((indicator) => {
+        indicator.addEventListener('click', () => activateStep(Number(indicator.dataset.landingIndicator)));
     });
 
     activateStep(0);
