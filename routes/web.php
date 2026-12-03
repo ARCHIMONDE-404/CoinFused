@@ -13,22 +13,22 @@ Route::get('/', function () {
 });
 
 Route::get('/dashboard', function (Request $request) {
-    $user  = $request->user();
+    $user = $request->user();
     $month = $request->query('month', date('Y-m'));
-    $start = $month . '-01';
-    $end   = date('Y-m-t', strtotime($start));
+    $start = $month.'-01';
+    $end = date('Y-m-t', strtotime($start));
 
-    $monthly  = $user->monthlyMoney()->where('month', $start)->value('amount') ?? 0;
-    $incomes  = $user->incomes()->whereBetween('income_date', [$start, $end])->orderBy('income_date')->get();
+    $monthly = $user->monthlyMoney()->where('month', $start)->value('amount') ?? 0;
+    $incomes = $user->incomes()->whereBetween('income_date', [$start, $end])->orderBy('income_date')->get();
     $expenses = $user->expenses()->whereBetween('expense_date', [$start, $end])->orderBy('expense_date')->get();
-    $savings  = $user->savings()->whereBetween('saving_date', [$start, $end])->get();
+    $savings = $user->savings()->whereBetween('saving_date', [$start, $end])->get();
 
-    $totalIncome   = $incomes->sum('amount');
+    $totalIncome = $incomes->sum('amount');
     $totalExpenses = $expenses->sum('amount');
-    $netSavings    = $savings->where('type', 'deposit')->sum('amount')
+    $netSavings = $savings->where('type', 'deposit')->sum('amount')
                    - $savings->where('type', 'withdraw')->sum('amount');
-    $available     = $monthly + $totalIncome;
-    $remaining     = $available - $totalExpenses - $netSavings;
+    $available = $monthly + $totalIncome;
+    $remaining = $available - $totalExpenses - $netSavings;
 
     return view('dashboard', compact(
         'month', 'monthly', 'incomes', 'expenses',
@@ -40,7 +40,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+});
 
+Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/expenses', [ExpenseController::class, 'index']);
     Route::post('/expenses', [ExpenseController::class, 'store']);
     Route::get('/expenses/{id}/edit', [ExpenseController::class, 'edit']);

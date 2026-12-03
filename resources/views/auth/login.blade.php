@@ -53,20 +53,4 @@
             </div>
         @endif
     </form>
-
-    <div class="relative my-6">
-        <div class="absolute inset-0 flex items-center" aria-hidden="true">
-            <div class="w-full border-t border-plum-100"></div>
-        </div>
-        <div class="relative flex justify-center">
-            <span class="bg-white px-3 text-xs font-medium uppercase tracking-wide text-plum-500">Or</span>
-        </div>
-    </div>
-
-    <a href="{{ route('auth.google.redirect') }}"
-       class="inline-flex min-h-11 w-full items-center justify-center gap-3 rounded-xl border border-plum-200 bg-white px-4 py-2.5 text-sm font-semibold text-plum-800 transition hover:bg-plum-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum-500 focus-visible:ring-offset-2">
-        <span aria-hidden="true" class="inline-flex h-5 w-5 items-center justify-center rounded-full border border-plum-200 font-bold text-[#4285F4]">G</span>
-        <span>Sign in with Google</span>
-    </a>
-    <x-input-error :messages="$errors->get('google')" class="mt-2" />
 </x-guest-layout>

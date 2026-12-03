@@ -2,7 +2,13 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Mail\EmailVerificationCodeMail;
+use App\Models\EmailVerificationCode;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Tests\TestCase;
 
 class RegistrationTest extends TestCase
@@ -18,6 +24,11 @@ class RegistrationTest extends TestCase
 
     public function test_new_users_can_register(): void
     {
+        Mail::fake();
+
+        $limiterKey = 'email-verification:send:'.hash('sha256', 'test@example.com');
+        RateLimiter::clear($limiterKey);
+
         $response = $this->post('/register', [
             'name' => 'Test User',
             'email' => 'test@example.com',
@@ -25,7 +36,24 @@ class RegistrationTest extends TestCase
             'password_confirmation' => 'password',
         ]);
 
-        $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $user = User::query()->where('email', 'test@example.com')->firstOrFail();
+        $verificationCode = EmailVerificationCode::query()->whereBelongsTo($user)->firstOrFail();
+        $sentCode = null;
+
+        Mail::assertSent(EmailVerificationCodeMail::class, function (EmailVerificationCodeMail $mail) use (&$sentCode): bool {
+            $sentCode = $mail->code;
+            $mail->assertSeeInHtml('Verify your email');
+            $mail->assertSeeInHtml($mail->code);
+            $mail->assertSeeInText('10 minutes');
+
+            return $mail->hasTo('test@example.com');
+        });
+
+        $this->assertAuthenticatedAs($user);
+        $this->assertNull($user->email_verified_at);
+        $this->assertIsString($sentCode);
+        $this->assertMatchesRegularExpression('/\A\d{6}\z/', $sentCode);
+        $this->assertTrue(Hash::check($sentCode, $verificationCode->code_hash));
+        $response->assertRedirect(route('verification.notice', absolute: false));
     }
 }
