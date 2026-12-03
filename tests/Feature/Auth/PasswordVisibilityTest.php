@@ -22,10 +22,16 @@ class PasswordVisibilityTest extends TestCase
     public function test_registration_password_fields_render_visibility_toggles(): void
     {
         $response = $this->get('/register');
+        $content = $response->getContent();
 
         $response->assertOk();
         $response->assertSee('data-password-visibility-toggle', false);
         $this->assertSame(2, substr_count($response->getContent(), 'data-password-visibility-toggle'));
+        $this->assertSame(2, substr_count($content, 'type="password"'));
+        $this->assertSame(2, substr_count($content, 'eyeOffWhenHidden: true'));
+        $this->assertSame(2, substr_count($content, 'x-show="passwordVisible === eyeOffWhenHidden"'));
+        $this->assertSame(2, substr_count($content, 'x-if="passwordVisible !== eyeOffWhenHidden"'));
+        $this->assertSame(2, substr_count($content, 'x-on:click="passwordVisible = ! passwordVisible"'));
     }
 
     public function test_reset_password_fields_render_visibility_toggles(): void
