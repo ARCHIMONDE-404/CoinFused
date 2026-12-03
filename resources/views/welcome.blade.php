@@ -4,11 +4,15 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ config('app.name', 'Coinfused') }}</title>
+    <x-theme-bootstrap />
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600|plus-jakarta-sans:400,500,600,700,800&display=swap" rel="stylesheet" />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="landing-page antialiased">
+    <div class="fixed right-4 top-4 z-50">
+        <x-theme-toggle />
+    </div>
     <nav class="landing-section-nav" aria-label="Page sections">
         <a href="#home" aria-label="Home" aria-current="location"><span></span></a>
         <a href="#features" aria-label="Features"><span></span></a>

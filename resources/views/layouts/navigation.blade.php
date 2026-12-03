@@ -105,6 +105,7 @@
 
     <div class="flex items-center gap-2">
         <x-print-menu />
+        <x-theme-toggle />
 
         <x-dropdown align="right" width="48">
             <x-slot name="trigger">
@@ -120,6 +121,9 @@
                 </div>
                 <x-dropdown-link :href="route('profile.edit')">
                     {{ __('Profile') }}
+                </x-dropdown-link>
+                <x-dropdown-link :href="route('settings')">
+                    {{ __('Settings') }}
                 </x-dropdown-link>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf

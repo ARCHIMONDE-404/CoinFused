@@ -7,6 +7,8 @@
 
         <title>{{ config('app.name', 'Coinfused') }}</title>
 
+        <x-theme-bootstrap />
+
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=figtree:400,500,600|plus-jakarta-sans:400,500,600,700,800&display=swap" rel="stylesheet" />
 
@@ -40,6 +42,7 @@
 
                     <div class="flex items-center gap-3">
                         <x-print-menu />
+                        <x-theme-toggle />
 
                         <x-dropdown align="right" width="48">
                             <x-slot name="trigger">
@@ -57,6 +60,9 @@
                             <x-slot name="content">
                                 <x-dropdown-link :href="route('profile.edit')">
                                     {{ __('Profile') }}
+                                </x-dropdown-link>
+                                <x-dropdown-link :href="route('settings')">
+                                    {{ __('Settings') }}
                                 </x-dropdown-link>
 
                                 <form method="POST" action="{{ route('logout') }}">
