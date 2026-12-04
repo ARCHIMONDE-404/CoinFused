@@ -55,6 +55,27 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_unknown_email_shows_the_generic_login_error(): void
+    {
+        $response = $this->from('/login')->followingRedirects()->post('/login', [
+            'email' => 'unknown@example.test',
+            'password' => 'password',
+        ]);
+
+        $response->assertOk()->assertSee('Incorrect password or Gmail.');
+    }
+
+    public function test_incorrect_password_shows_the_same_generic_login_error(): void
+    {
+        $user = User::factory()->create();
+        $response = $this->from('/login')->followingRedirects()->post('/login', [
+            'email' => $user->email,
+            'password' => 'incorrect-password',
+        ]);
+
+        $response->assertOk()->assertSee('Incorrect password or Gmail.');
+    }
+
     public function test_users_can_logout(): void
     {
         $user = User::factory()->create();

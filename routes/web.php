@@ -7,6 +7,7 @@ use App\Http\Controllers\MonthlyMoneyController;
 use App\Http\Controllers\PrintPreviewController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SavingController;
+use App\Support\ExpenseCategories;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -35,6 +36,7 @@ Route::get('/dashboard', function (Request $request) {
 
     $totalIncome = $incomes->sum('amount');
     $totalExpenses = $expenses->sum('amount');
+    $expenseCategoryTotals = ExpenseCategories::totals($expenses);
     $netSavings = $savings->where('type', 'deposit')->sum('amount')
                    - $savings->where('type', 'withdraw')->sum('amount');
     $available = $monthly + $totalIncome;
@@ -42,7 +44,7 @@ Route::get('/dashboard', function (Request $request) {
 
     return view('dashboard', compact(
         'month', 'monthly', 'incomes', 'expenses',
-        'totalIncome', 'totalExpenses', 'netSavings', 'available', 'remaining'
+        'totalIncome', 'totalExpenses', 'expenseCategoryTotals', 'netSavings', 'available', 'remaining'
     ));
 })->middleware(['auth', 'verified'])->name('dashboard');
 

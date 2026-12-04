@@ -15,10 +15,13 @@ class IncomeController extends Controller
 
     public function index(Request $request, ReportingPeriod $periods)
     {
-        $period = $request->validate([
+        $validated = $request->validate([
             'period' => ['sometimes', 'string', Rule::in(array_keys($periods->options()))],
-        ])['period'] ?? 'monthly';
-        $range = $periods->bounds($period);
+            'anchor_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+        ]);
+        $anchorDate = $validated['anchor_date'] ?? null;
+        $period = $validated['period'] ?? 'monthly';
+        $range = $periods->bounds($period, $anchorDate);
         $incomes = $request->user()->incomes()
             ->whereBetween('income_date', [$range['start'], $range['end']])
             ->orderByDesc('income_date')
@@ -29,6 +32,7 @@ class IncomeController extends Controller
             'incomes' => $incomes,
             'total' => $total,
             'period' => $period,
+            'anchorDate' => $anchorDate,
             'periodOptions' => $periods->options(),
             'range' => $range,
         ]);
@@ -37,8 +41,8 @@ class IncomeController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'source'      => 'required|string|max:150',
-            'amount'      => 'required|numeric|min:0.01|max:99999999.99',
+            'source' => 'required|string|max:150',
+            'amount' => 'required|numeric|min:0.01|max:99999999.99',
             'income_date' => 'required|date',
         ]);
 
@@ -50,14 +54,15 @@ class IncomeController extends Controller
     public function edit($id)
     {
         $income = auth()->user()->incomes()->findOrFail($id);
+
         return view('incomes-edit', compact('income'));
     }
 
     public function update(Request $request, $id)
     {
         $data = $request->validate([
-            'source'      => 'required|string|max:150',
-            'amount'      => 'required|numeric|min:0.01|max:99999999.99',
+            'source' => 'required|string|max:150',
+            'amount' => 'required|numeric|min:0.01|max:99999999.99',
             'income_date' => 'required|date',
         ]);
 

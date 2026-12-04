@@ -33,6 +33,12 @@
             <form method="POST" action="{{ route('expenses.store') }}" class="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:gap-4">
                 @csrf
                 <input type="text" name="item_name" placeholder="Item name (e.g. Food, Bills)" value="{{ old('item_name') }}" class="rounded-xl border-plum-200 text-plum-900 shadow-sm focus:border-plum-500 focus:ring-plum-500 sm:col-span-2" required>
+                <select name="category" class="rounded-xl border-plum-200 text-plum-900 shadow-sm focus:border-plum-500 focus:ring-plum-500" required>
+                    <option value="" disabled @selected(old('category') === null)>Select category</option>
+                    @foreach ($categoryOptions as $category)
+                        <option value="{{ $category }}" @selected(old('category') === $category)>{{ $category }}</option>
+                    @endforeach
+                </select>
                 <input type="number" step="0.01" name="amount" placeholder="Amount (₱)" value="{{ old('amount') }}" class="rounded-xl border-plum-200 text-plum-900 shadow-sm focus:border-plum-500 focus:ring-plum-500" required>
                 <input type="date" name="expense_date" value="{{ old('expense_date', today(config('app.timezone'))->toDateString()) }}" class="rounded-xl border-plum-200 text-plum-900 shadow-sm focus:border-plum-500 focus:ring-plum-500" required>
                 <button type="submit" class="rounded-xl bg-gradient-to-r from-plum-500 to-plum-600 px-5 py-2.5 font-semibold text-white shadow-sm shadow-plum-500/20 transition hover:from-plum-600 hover:to-plum-700 sm:col-span-4">

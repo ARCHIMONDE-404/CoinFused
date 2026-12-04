@@ -15,25 +15,25 @@
         [
             'label' => 'Add Expense',
             'href' => '/expenses#add-expense',
-            'active' => false,
+            'active' => request()->routeIs('expenses.create'),
             'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" />',
         ],
         [
             'label' => 'View Expenses',
             'href' => route('expenses.index'),
-            'active' => request()->is('expenses*'),
+            'active' => request()->routeIs('expenses.index', 'expenses.edit'),
             'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />',
         ],
         [
             'label' => 'Add Income',
             'href' => '/incomes#add-income',
-            'active' => false,
+            'active' => request()->routeIs('incomes.create'),
             'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" />',
         ],
         [
             'label' => 'View Income',
             'href' => route('incomes.index'),
-            'active' => request()->is('incomes*'),
+            'active' => request()->routeIs('incomes.index', 'incomes.edit'),
             'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />',
         ],
         [
@@ -61,6 +61,7 @@
         <nav class="space-y-1.5">
             @foreach ($navItems as $item)
                 <a href="{{ $item['href'] }}"
+                   @if ($item['active']) aria-current="page" @endif
                    class="flex items-center gap-3 px-4 py-2.5 rounded-full text-sm font-semibold transition duration-150 {{ $item['active']
                         ? 'bg-gradient-to-r from-plum-500 to-plum-600 text-white shadow-md shadow-plum-500/25'
                         : 'text-plum-800 hover:bg-plum-100/80 hover:text-plum-900' }}">
@@ -181,6 +182,7 @@
             <nav class="space-y-1.5">
                 @foreach ($navItems as $item)
                     <a href="{{ $item['href'] }}"
+                       @if ($item['active']) aria-current="page" @endif
                        @click="sidebarOpen = false"
                        class="flex items-center gap-3 px-4 py-2.5 rounded-full text-sm font-semibold transition {{ $item['active']
                             ? 'bg-gradient-to-r from-plum-500 to-plum-600 text-white shadow-md shadow-plum-500/25'
