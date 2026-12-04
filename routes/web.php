@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CoinfusedGuideController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\IncomeController;
 use App\Http\Controllers\MonthlyMoneyController;
@@ -53,6 +54,10 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
+    Route::post('/guide/ask', CoinfusedGuideController::class)
+        ->middleware('throttle:20,1')
+        ->name('guide.ask');
+
     Route::get('/print-preview', PrintPreviewController::class)->name('print.preview');
 
     Route::get('/expenses', [ExpenseController::class, 'create'])->name('expenses.create');
