@@ -38,6 +38,18 @@ class DashboardMonthTest extends TestCase
         $this->assertSame(['February expense'], $response->viewData('expenses')->pluck('item_name')->all());
     }
 
+    public function test_dashboard_keeps_the_shared_print_menu_without_a_direct_print_button(): void
+    {
+        $response = $this->actingAs(User::factory()->create())->get('/dashboard');
+
+        $response->assertOk()
+            ->assertSee('Open print options')
+            ->assertSee('Expenses')
+            ->assertSee('Income')
+            ->assertSee('Money Summary')
+            ->assertDontSee('window.print()', false);
+    }
+
     public function test_dashboard_defaults_to_the_current_month_in_the_configured_timezone(): void
     {
         config(['app.timezone' => 'Asia/Manila']);

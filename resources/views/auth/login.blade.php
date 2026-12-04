@@ -22,7 +22,7 @@
         <div class="mt-4">
             <x-input-label for="password" value="Password" />
 
-            <x-password-input id="password" class="block mt-1 w-full"
+            <x-password-input id="password" class="block mt-1 w-full" :eye-off-when-hidden="true"
                               name="password"
                               required autocomplete="current-password" />
 

@@ -16,6 +16,10 @@ class PasswordVisibilityTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('data-password-visibility-toggle', false);
+        $response->assertSee('eyeOffWhenHidden: true', false);
+        $response->assertSee('x-show="passwordVisible === eyeOffWhenHidden"', false);
+        $response->assertSee('x-if="passwordVisible !== eyeOffWhenHidden"', false);
+        $response->assertSee('type="button"', false);
         $this->assertSame(1, substr_count($response->getContent(), 'data-password-visibility-toggle'));
     }
 
