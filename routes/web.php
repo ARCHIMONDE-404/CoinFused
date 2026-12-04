@@ -6,6 +6,7 @@ use App\Http\Controllers\MonthlyMoneyController;
 use App\Http\Controllers\PrintPreviewController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SavingController;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -15,9 +16,16 @@ Route::get('/', function () {
 
 Route::get('/dashboard', function (Request $request) {
     $user = $request->user();
-    $month = $request->query('month', date('Y-m'));
-    $start = $month.'-01';
-    $end = date('Y-m-t', strtotime($start));
+    $timezone = config('app.timezone');
+    $requestedMonth = $request->query('month');
+    $isValidMonth = is_string($requestedMonth)
+        && preg_match('/\A(?!0000)[0-9]{4}-(0[1-9]|1[0-2])\z/', $requestedMonth) === 1;
+    $month = $isValidMonth
+        ? $requestedMonth
+        : now($timezone)->format('Y-m');
+    $monthStart = CarbonImmutable::createFromFormat('!Y-m-d', $month.'-01', $timezone);
+    $start = $monthStart->toDateString();
+    $end = $monthStart->endOfMonth()->toDateString();
 
     $monthly = $user->monthlyMoney()->where('month', $start)->value('amount') ?? 0;
     $incomes = $user->incomes()->whereBetween('income_date', [$start, $end])->orderBy('income_date')->get();
