@@ -23,7 +23,19 @@ class PrintPreviewController extends Controller
         ]);
         $category = $validated['category'] ?? 'expenses';
         $period = $validated['period'] ?? 'monthly';
-        $range = $periods->bounds($period);
+        $timezone = config('app.timezone');
+        $monthWasProvided = $request->query->has('month');
+        $requestedMonth = $request->query('month');
+        $isValidMonth = is_string($requestedMonth)
+            && preg_match('/\A(?!0000)[0-9]{4}-(0[1-9]|1[0-2])\z/', $requestedMonth) === 1;
+        $month = $isValidMonth ? $requestedMonth : now($timezone)->format('Y-m');
+        $monthStart = CarbonImmutable::createFromFormat('!Y-m-d', $month.'-01', $timezone);
+        $range = $period === 'monthly'
+            ? [
+                'start' => $monthStart->toDateString(),
+                'end' => $monthStart->endOfMonth()->toDateString(),
+            ]
+            : $periods->bounds($period);
         $user = $request->user();
 
         $incomes = $user->incomes()
@@ -82,6 +94,9 @@ class PrintPreviewController extends Controller
             'categoryOptions' => $categoryOptions,
             'period' => $period,
             'periodOptions' => $periods->options(),
+            'month' => $month,
+            'monthLabel' => $monthStart->format('F Y'),
+            'monthWasProvided' => $monthWasProvided,
             'range' => $range,
             'incomes' => $incomes,
             'expenses' => $expenses,

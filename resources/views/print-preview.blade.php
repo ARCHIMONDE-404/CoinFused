@@ -9,6 +9,9 @@
         <section class="rounded-3xl border border-plum-200/80 bg-white p-5 shadow-sm sm:p-6 print:hidden">
             <h3 class="mb-4 text-lg font-extrabold text-plum-900">Choose what to print</h3>
             <form method="GET" action="{{ route('print.preview') }}" class="grid grid-cols-1 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+                @if ($monthWasProvided)
+                    <input type="hidden" name="month" value="{{ $month }}">
+                @endif
                 <label class="block text-sm font-semibold text-plum-700">
                     Category
                     <select name="category" class="mt-1 block w-full rounded-xl border-plum-200 text-plum-900 shadow-sm focus:border-plum-500 focus:ring-plum-500">
@@ -33,6 +36,9 @@
             <div class="mb-5 border-b border-plum-100 pb-4 print:border-gray-300">
                 <p class="text-xs font-bold uppercase tracking-[0.16em] text-plum-500">{{ $periodOptions[$period] }}</p>
                 <h1 class="mt-1 text-2xl font-extrabold text-plum-950">{{ $title }}</h1>
+                @if ($period === 'monthly')
+                    <p class="mt-1 text-sm font-semibold text-plum-700">{{ $monthLabel }}</p>
+                @endif
                 <p class="mt-1 text-sm text-plum-600">{{ \Carbon\CarbonImmutable::parse($range['start'])->format('M j, Y') }} – {{ \Carbon\CarbonImmutable::parse($range['end'])->format('M j, Y') }}</p>
             </div>
 

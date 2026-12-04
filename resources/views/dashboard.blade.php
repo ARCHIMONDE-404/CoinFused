@@ -35,14 +35,6 @@
                     class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-plum-500 to-plum-600 text-white text-xs font-semibold shadow-sm hover:from-plum-600 hover:to-plum-700 transition">
                 View
             </button>
-            <button type="button"
-                    onclick="window.print()"
-                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-plum-200 bg-white/90 text-plum-800 text-xs font-semibold hover:bg-plum-50 transition shadow-sm">
-                <svg class="w-3.5 h-3.5 text-plum-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V4h12v5M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v6H6v-6z" />
-                </svg>
-                <span>Print</span>
-            </button>
         </form>
     </x-slot>
 
@@ -192,9 +184,9 @@
             </div>
         </section>
 
-        <!-- Mobile Month Filter & Print Bar -->
-        <div class="lg:hidden flex flex-wrap items-center justify-between gap-2 bg-white/90 border border-plum-200/80 rounded-2xl px-4 py-3 shadow-sm print:hidden">
-            <form method="GET" action="/dashboard" class="flex items-center gap-2 flex-1">
+        <!-- Mobile Month Filter -->
+        <div class="lg:hidden bg-white/90 border border-plum-200/80 rounded-2xl px-4 py-3 shadow-sm print:hidden">
+            <form method="GET" action="/dashboard" class="flex w-full items-center gap-2">
                 <input type="month"
                        name="month"
                        value="{{ $month }}"
@@ -204,11 +196,6 @@
                     View
                 </button>
             </form>
-            <button type="button"
-                    onclick="window.print()"
-                    class="px-3 py-2 rounded-xl border border-plum-200 bg-white text-plum-800 text-xs font-semibold">
-                Print
-            </button>
         </div>
 
         <!-- Recent Transactions + Mascot Encouragement Row -->

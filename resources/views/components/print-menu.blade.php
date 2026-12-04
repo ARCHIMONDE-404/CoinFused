@@ -1,3 +1,5 @@
+@php($selectedDashboardMonth = request()->routeIs('dashboard') && is_string(request()->query('month')) ? request()->query('month') : null)
+
 <div x-data="{ open: false }" @keydown.escape.window="open = false" class="relative">
     <button
         type="button"
@@ -25,7 +27,7 @@
     >
         <p class="px-2 pb-2 text-xs font-bold uppercase tracking-[0.16em] text-plum-500">Print Options</p>
         @foreach ([['expenses', 'Expenses', 'Print your expense list'], ['income', 'Income', 'Print your income records'], ['summary', 'Money Summary', 'Print your money summary']] as [$category, $label, $description])
-            <a href="{{ route('print.preview', ['category' => $category]) }}"
+            <a href="{{ route('print.preview', ['category' => $category, 'month' => $selectedDashboardMonth]) }}"
                @click="open = false"
                role="menuitem"
                class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-plum-900 transition hover:bg-plum-50 focus:bg-plum-50 focus:outline-none">
