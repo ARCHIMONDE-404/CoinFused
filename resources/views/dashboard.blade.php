@@ -335,13 +335,24 @@
                     <div class="flex justify-between border-b border-plum-100 py-2.5 text-sm">
                         <span class="text-plum-800">
                             {{ $expense->item_name }}
-                            <span class="text-plum-400 text-xs">({{ $expense->expense_date }})</span>
+                            <span class="text-plum-400 text-xs">({{ $expense->category ?? 'Uncategorized' }} · {{ $expense->expense_date }})</span>
                         </span>
                         <span class="font-semibold text-rose-600">-₱{{ number_format($expense->amount, 2) }}</span>
                     </div>
                 @empty
                     <p class="text-plum-500 text-sm py-3">No expenses this month.</p>
                 @endforelse
+                @if ($expenseCategoryTotals)
+                    <div class="mt-3 border-t border-plum-100 pt-3">
+                        <h4 class="mb-2 text-xs font-bold uppercase tracking-wide text-plum-500">Expenses by category</h4>
+                        @foreach ($expenseCategoryTotals as $category => $categoryTotal)
+                            <div class="flex justify-between py-1 text-xs text-plum-700">
+                                <span>{{ $category }}</span>
+                                <span class="font-semibold">&#8369;{{ number_format($categoryTotal, 2) }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
                 <div class="flex justify-between pt-3 font-bold text-plum-900">
                     <span>Total Expenses</span>
                     <span>₱{{ number_format($totalExpenses, 2) }}</span>

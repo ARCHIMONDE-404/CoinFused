@@ -26,6 +26,8 @@
                             <option value="{{ $value }}" @selected($period === $value)>{{ $label }}</option>
                         @endforeach
                     </select>
+                    <label for="income-anchor-date" class="text-sm font-semibold text-plum-700">Date in period</label>
+                    <input id="income-anchor-date" type="date" name="anchor_date" value="{{ $anchorDate }}" class="rounded-xl border-plum-200 py-2 text-sm text-plum-900 focus:border-plum-500 focus:ring-plum-500">
                     <button class="rounded-xl bg-plum-100 px-3 py-2 text-sm font-semibold text-plum-800 hover:bg-plum-200">Update</button>
                 </form>
             </div>

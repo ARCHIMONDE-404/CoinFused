@@ -7,6 +7,11 @@
 
     <div class="max-w-4xl mx-auto space-y-5">
 
+        <div class="flex flex-wrap gap-2" role="tablist" aria-label="Income pages">
+            <a href="{{ route('incomes.create') }}#add-income" class="rounded-full border border-plum-200 bg-white px-4 py-2 text-sm font-semibold text-plum-800 hover:bg-plum-50">Add Income</a>
+            <a href="{{ route('incomes.index') }}" aria-current="page" class="rounded-full bg-plum-600 px-4 py-2 text-sm font-semibold text-white shadow-sm">View Income</a>
+        </div>
+
         @if ($errors->any())
             <div class="bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-2xl text-sm">
                 <ul class="list-disc list-inside space-y-1">

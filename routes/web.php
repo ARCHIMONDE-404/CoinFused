@@ -1,11 +1,13 @@
 <?php
 
+use App\Http\Controllers\CoinfusedGuideController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\IncomeController;
 use App\Http\Controllers\MonthlyMoneyController;
 use App\Http\Controllers\PrintPreviewController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SavingController;
+use App\Support\ExpenseCategories;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -34,6 +36,7 @@ Route::get('/dashboard', function (Request $request) {
 
     $totalIncome = $incomes->sum('amount');
     $totalExpenses = $expenses->sum('amount');
+    $expenseCategoryTotals = ExpenseCategories::totals($expenses);
     $netSavings = $savings->where('type', 'deposit')->sum('amount')
                    - $savings->where('type', 'withdraw')->sum('amount');
     $available = $monthly + $totalIncome;
@@ -41,7 +44,7 @@ Route::get('/dashboard', function (Request $request) {
 
     return view('dashboard', compact(
         'month', 'monthly', 'incomes', 'expenses',
-        'totalIncome', 'totalExpenses', 'netSavings', 'available', 'remaining'
+        'totalIncome', 'totalExpenses', 'expenseCategoryTotals', 'netSavings', 'available', 'remaining'
     ));
 })->middleware(['auth', 'verified'])->name('dashboard');
 
@@ -53,6 +56,10 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
+    Route::post('/guide/ask', CoinfusedGuideController::class)
+        ->middleware('throttle:20,1')
+        ->name('guide.ask');
+
     Route::get('/print-preview', PrintPreviewController::class)->name('print.preview');
 
     Route::get('/expenses', [ExpenseController::class, 'create'])->name('expenses.create');

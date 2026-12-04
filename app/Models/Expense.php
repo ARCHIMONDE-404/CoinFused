@@ -11,7 +11,8 @@ class Expense extends Model
     protected $fillable = [
         'user_id',
         'item_name',
+        'category',
         'amount',
-        'expense_date'
+        'expense_date',
     ];
 }

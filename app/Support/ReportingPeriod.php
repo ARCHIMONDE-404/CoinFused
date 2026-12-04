@@ -2,8 +2,8 @@
 
 namespace App\Support;
 
-use Carbon\CarbonInterface;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 
 class ReportingPeriod
 {
@@ -16,23 +16,33 @@ class ReportingPeriod
     ];
 
     /** @return array{start: string, end: string} */
-    public function bounds(string $period): array
+    public function bounds(string $period, ?string $anchorDate = null): array
     {
         abort_unless(array_key_exists($period, self::OPTIONS), 404);
 
-        $today = CarbonImmutable::today(config('app.timezone'));
+        $timezone = config('app.timezone');
+        $today = CarbonImmutable::today($timezone);
+        $anchor = $anchorDate === null
+            ? $today
+            : CarbonImmutable::createFromFormat('!Y-m-d', $anchorDate, $timezone);
 
         $start = match ($period) {
-            'weekly' => $today->startOfWeek(CarbonInterface::MONDAY),
-            'monthly' => $today->startOfMonth(),
-            'three_months' => $today->startOfMonth()->subMonths(2),
-            'six_months' => $today->startOfMonth()->subMonths(5),
-            'one_year' => $today->startOfMonth()->subMonths(11),
+            'weekly' => $anchor->startOfWeek(CarbonInterface::MONDAY),
+            'monthly' => $anchor->startOfMonth(),
+            'three_months' => $anchor->startOfMonth()->subMonths(2),
+            'six_months' => $anchor->startOfMonth()->subMonths(5),
+            'one_year' => $anchor->startOfMonth()->subMonths(11),
         };
+        $end = $anchorDate === null
+            ? $today
+            : match ($period) {
+                'weekly' => $anchor->endOfWeek(CarbonInterface::SUNDAY),
+                default => $anchor->endOfMonth(),
+            };
 
         return [
             'start' => $start->toDateString(),
-            'end' => $today->toDateString(),
+            'end' => $end->toDateString(),
         ];
     }
 

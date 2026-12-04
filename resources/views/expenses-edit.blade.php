@@ -7,6 +7,11 @@
 
     <div class="max-w-4xl mx-auto space-y-5">
 
+        <div class="flex flex-wrap gap-2" role="tablist" aria-label="Expense pages">
+            <a href="{{ route('expenses.create') }}#add-expense" class="rounded-full border border-plum-200 bg-white px-4 py-2 text-sm font-semibold text-plum-800 hover:bg-plum-50">Add Expense</a>
+            <a href="{{ route('expenses.index') }}" aria-current="page" class="rounded-full bg-plum-600 px-4 py-2 text-sm font-semibold text-white shadow-sm">View Expenses</a>
+        </div>
+
         @if ($errors->any())
             <div class="bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-2xl text-sm">
                 <ul class="list-disc list-inside space-y-1">
@@ -27,6 +32,13 @@
                        value="{{ old('item_name', $expense->item_name) }}"
                        class="border-plum-200 focus:border-plum-500 focus:ring-plum-500 rounded-xl shadow-sm sm:col-span-2 text-plum-900"
                        required>
+                <select name="category"
+                        class="border-plum-200 focus:border-plum-500 focus:ring-plum-500 rounded-xl shadow-sm text-plum-900">
+                    <option value="" @selected(old('category', $expense->category) === null || old('category', $expense->category) === '')>Uncategorized</option>
+                    @foreach ($categoryOptions as $category)
+                        <option value="{{ $category }}" @selected(old('category', $expense->category) === $category)>{{ $category }}</option>
+                    @endforeach
+                </select>
                 <input type="number"
                        step="0.01"
                        name="amount"
