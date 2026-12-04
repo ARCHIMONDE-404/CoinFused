@@ -70,7 +70,7 @@ class PrintPreviewController extends Controller
             return (float) $record->amount * $overlapDays / $monthStart->daysInMonth;
         });
         $available = $monthlyMoney + $totalIncome;
-        $remaining = $available - $totalExpenses - $netSavings;
+        $remaining = $monthlyMoney - $totalExpenses;
 
         $summary = [
             'monthlyMoney' => $monthlyMoney,

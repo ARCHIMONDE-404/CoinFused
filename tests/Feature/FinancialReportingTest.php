@@ -273,7 +273,7 @@ class FinancialReportingTest extends TestCase
             ->assertSee('40.00')
             ->assertSee('20.00')
             ->assertSee('600.00')
-            ->assertSee('540.00');
+            ->assertSee('460.00');
     }
 
     public function test_weekly_money_summary_prorates_monthly_money_within_a_single_month(): void

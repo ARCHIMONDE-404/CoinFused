@@ -16,6 +16,16 @@ Route::get('/', function () {
     return view('welcome');
 });
 
+Route::get('/demo/expenses', function () {
+    return view('demo.expenses', [
+        'categoryOptions' => ExpenseCategories::OPTIONS,
+    ]);
+})->name('demo.expenses');
+
+Route::get('/demo/incomes', function () {
+    return view('demo.incomes');
+})->name('demo.incomes');
+
 Route::get('/dashboard', function (Request $request) {
     $user = $request->user();
     $timezone = config('app.timezone');
@@ -40,7 +50,7 @@ Route::get('/dashboard', function (Request $request) {
     $netSavings = $savings->where('type', 'deposit')->sum('amount')
                    - $savings->where('type', 'withdraw')->sum('amount');
     $available = $monthly + $totalIncome;
-    $remaining = $available - $totalExpenses - $netSavings;
+    $remaining = $monthly - $totalExpenses;
 
     return view('dashboard', compact(
         'month', 'monthly', 'incomes', 'expenses',

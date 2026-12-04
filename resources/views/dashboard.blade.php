@@ -18,8 +18,8 @@
         ->take(4)
         ->values();
 
-    $spentPct = $available > 0 ? min(100, max(0, round(($totalExpenses / $available) * 100))) : 0;
-    $remainingPct = $available > 0 ? min(100, max(0, round(($remaining / $available) * 100))) : 0;
+    $spentPct = $monthly > 0 ? min(100, max(0, round(($totalExpenses / $monthly) * 100))) : 0;
+    $remainingPct = $monthly > 0 ? min(100, max(0, round(($remaining / $monthly) * 100))) : 0;
     $monthLabel = \Carbon\Carbon::parse($month . '-01')->format('F Y');
 @endphp
 
@@ -170,6 +170,9 @@
                             <p class="md:hidden text-2xl font-extrabold tracking-tight {{ $remaining < 0 ? 'text-rose-600' : 'text-plum-900' }}">
                                 ₱{{ number_format($remaining, 2) }}
                             </p>
+                            @if ($remaining < 0)
+                                <p class="md:hidden mt-1 text-sm font-semibold text-rose-600">You have exceeded your monthly budget.</p>
+                            @endif
                         </div>
                     </div>
 
@@ -182,6 +185,10 @@
                 <p class="hidden md:block mt-3 text-3xl font-extrabold tracking-tight {{ $remaining < 0 ? 'text-rose-600' : 'text-plum-900' }}">
                     ₱{{ number_format($remaining, 2) }}
                 </p>
+
+                @if ($remaining < 0)
+                    <p class="mt-2 text-sm font-semibold text-rose-600">You have exceeded your monthly budget.</p>
+                @endif
 
                 <div class="mt-2 md:mt-1.5 flex flex-wrap items-center justify-between gap-1 text-xs text-plum-700">
                     <span>Available Balance</span>
@@ -324,6 +331,17 @@
                     <span>Total Available</span>
                     <span>₱{{ number_format($available, 2) }}</span>
                 </div>
+                <div class="flex justify-between border-t border-plum-100 pt-3 font-bold text-plum-900">
+                    <span>Total Expenses</span>
+                    <span class="text-rose-600">-₱{{ number_format($totalExpenses, 2) }}</span>
+                </div>
+                <div class="flex justify-between pt-3 font-bold {{ $remaining < 0 ? 'text-rose-600' : 'text-plum-900' }}">
+                    <span>Remaining Money</span>
+                    <span>{{ $remaining < 0 ? '-' : '' }}₱{{ number_format(abs($remaining), 2) }}</span>
+                </div>
+                @if ($remaining < 0)
+                    <p class="mt-2 text-sm font-semibold text-rose-600">You have exceeded your monthly budget.</p>
+                @endif
             </div>
 
             <div class="bg-white rounded-3xl border border-plum-200/80 p-6 shadow-sm print:rounded-lg print:border-gray-300 print:shadow-none">
