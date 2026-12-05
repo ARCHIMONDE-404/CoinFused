@@ -305,14 +305,33 @@ if (demoForm && demoPreviewCat) {
     demoForm.addEventListener('submit', (event) => {
         event.preventDefault();
 
-        if (!demoForm.reportValidity()) {
+        demoMessage.textContent = '';
+        demoMessage.className = 'demo-form-message';
+
+        const formData = new FormData(demoForm);
+        const amountRaw = formData.get('amount');
+        const amount = Number(amountRaw);
+        const category = String(formData.get('category'));
+        const type = String(formData.get('type'));
+
+        if (amountRaw === null || amountRaw === '' || String(amountRaw).trim() === '') {
+            demoMessage.textContent = 'Please enter an amount.';
+            demoMessage.className = 'demo-form-message demo-form-message--error';
             return;
         }
 
-        const formData = new FormData(demoForm);
-        const amount = Number(formData.get('amount'));
-        const category = String(formData.get('category'));
-        const type = String(formData.get('type'));
+        if (!Number.isFinite(amount) || amount <= 0) {
+            demoMessage.textContent = 'Amount must be a valid positive number.';
+            demoMessage.className = 'demo-form-message demo-form-message--error';
+            return;
+        }
+
+        if (!category) {
+            demoMessage.textContent = 'Please select a category.';
+            demoMessage.className = 'demo-form-message demo-form-message--error';
+            return;
+        }
+
         demoTransactions.push({ amount, category, type });
         updateDemoSummary();
 
@@ -326,6 +345,7 @@ if (demoForm && demoPreviewCat) {
 
         selectPreviewMood(reaction);
         demoMessage.textContent = `Added ${formatDemoCurrency(amount)} ${category.toLowerCase()} ${type}.`;
+        demoMessage.className = 'demo-form-message demo-form-message--success';
         demoForm.reset();
     });
 

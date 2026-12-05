@@ -1424,6 +1424,14 @@
     line-height: 1.5;
 }
 
+.demo-form-message--error {
+    color: #b55270;
+}
+
+.demo-form-message--success {
+    color: #5b8f70;
+}
+
 .demo-summary-card {
     display: flex;
     flex-direction: column;
